@@ -331,5 +331,893 @@
       "carbohydrate": 20.7,
       "mean_pmae": 17.76
     }
+  },
+  "multiseed_replication_42_123_456": {
+    "seeds": [
+      42,
+      123,
+      456
+    ],
+    "clean_summary": {
+      "A0 Clean Baseline": {
+        "mean_pmae_mean": 29.266,
+        "mean_pmae_std": 0.2161,
+        "mean_r2_mean": 0.7986,
+        "mean_r2_std": 0.008,
+        "per_seed": {
+          "42": {
+            "mean_pmae": 29.3827,
+            "mean_r2": 0.7953
+          },
+          "123": {
+            "mean_pmae": 29.3986,
+            "mean_r2": 0.7927
+          },
+          "456": {
+            "mean_pmae": 29.0166,
+            "mean_r2": 0.8077
+          }
+        },
+        "targets": {
+          "mass": {
+            "mae_mean": 37.1191,
+            "mae_std": 0.8463,
+            "pmae_mean": 18.3786,
+            "pmae_std": 0.419,
+            "r2_mean": 0.871,
+            "r2_std": 0.0083
+          },
+          "calories": {
+            "mae_mean": 58.2318,
+            "mae_std": 0.3605,
+            "pmae_mean": 24.8311,
+            "pmae_std": 0.1537,
+            "r2_mean": 0.8402,
+            "r2_std": 0.0064
+          },
+          "protein": {
+            "mae_mean": 5.5716,
+            "mae_std": 0.0482,
+            "pmae_mean": 36.1473,
+            "pmae_std": 0.3126,
+            "r2_mean": 0.7659,
+            "r2_std": 0.0019
+          },
+          "fat": {
+            "mae_mean": 4.2354,
+            "mae_std": 0.0705,
+            "pmae_mean": 35.3232,
+            "pmae_std": 0.5881,
+            "r2_mean": 0.7752,
+            "r2_std": 0.0091
+          },
+          "carbohydrate": {
+            "mae_mean": 5.8932,
+            "mae_std": 0.1001,
+            "pmae_mean": 31.6497,
+            "pmae_std": 0.5378,
+            "r2_mean": 0.7405,
+            "r2_std": 0.0154
+          }
+        }
+      },
+      "Phase-3 Robust": {
+        "mean_pmae_mean": 28.9893,
+        "mean_pmae_std": 0.1864,
+        "mean_r2_mean": 0.8064,
+        "mean_r2_std": 0.0064,
+        "per_seed": {
+          "42": {
+            "mean_pmae": 29.1427,
+            "mean_r2": 0.8033
+          },
+          "123": {
+            "mean_pmae": 29.0432,
+            "mean_r2": 0.8021
+          },
+          "456": {
+            "mean_pmae": 28.7818,
+            "mean_r2": 0.8138
+          }
+        },
+        "targets": {
+          "mass": {
+            "mae_mean": 36.2074,
+            "mae_std": 0.3436,
+            "pmae_mean": 17.9272,
+            "pmae_std": 0.1701,
+            "r2_mean": 0.8815,
+            "r2_std": 0.0061
+          },
+          "calories": {
+            "mae_mean": 57.8016,
+            "mae_std": 0.5183,
+            "pmae_mean": 24.6477,
+            "pmae_std": 0.221,
+            "r2_mean": 0.846,
+            "r2_std": 0.0061
+          },
+          "protein": {
+            "mae_mean": 5.6777,
+            "mae_std": 0.0518,
+            "pmae_mean": 36.8355,
+            "pmae_std": 0.3363,
+            "r2_mean": 0.7587,
+            "r2_std": 0.0027
+          },
+          "fat": {
+            "mae_mean": 4.1527,
+            "mae_std": 0.0992,
+            "pmae_mean": 34.633,
+            "pmae_std": 0.8272,
+            "r2_mean": 0.7859,
+            "r2_std": 0.0126
+          },
+          "carbohydrate": {
+            "mae_mean": 5.7542,
+            "mae_std": 0.1416,
+            "pmae_mean": 30.903,
+            "pmae_std": 0.7606,
+            "r2_mean": 0.76,
+            "r2_std": 0.009
+          }
+        }
+      },
+      "A1 Light": {
+        "mean_pmae_mean": 29.302,
+        "mean_pmae_std": 0.148,
+        "mean_r2_mean": 0.8001,
+        "mean_r2_std": 0.0056,
+        "per_seed": {
+          "42": {
+            "mean_pmae": 29.1669,
+            "mean_r2": 0.7995
+          },
+          "123": {
+            "mean_pmae": 29.4602,
+            "mean_r2": 0.7948
+          },
+          "456": {
+            "mean_pmae": 29.2789,
+            "mean_r2": 0.8059
+          }
+        },
+        "targets": {
+          "mass": {
+            "mae_mean": 36.2622,
+            "mae_std": 0.6441,
+            "pmae_mean": 17.9543,
+            "pmae_std": 0.3189,
+            "r2_mean": 0.8803,
+            "r2_std": 0.0077
+          },
+          "calories": {
+            "mae_mean": 58.5498,
+            "mae_std": 0.5564,
+            "pmae_mean": 24.9667,
+            "pmae_std": 0.2373,
+            "r2_mean": 0.8416,
+            "r2_std": 0.0056
+          },
+          "protein": {
+            "mae_mean": 5.6613,
+            "mae_std": 0.1401,
+            "pmae_mean": 36.7295,
+            "pmae_std": 0.9089,
+            "r2_mean": 0.7611,
+            "r2_std": 0.0035
+          },
+          "fat": {
+            "mae_mean": 4.2488,
+            "mae_std": 0.0505,
+            "pmae_mean": 35.4349,
+            "pmae_std": 0.4213,
+            "r2_mean": 0.7714,
+            "r2_std": 0.0072
+          },
+          "carbohydrate": {
+            "mae_mean": 5.8513,
+            "mae_std": 0.0793,
+            "pmae_mean": 31.4246,
+            "pmae_std": 0.4256,
+            "r2_mean": 0.746,
+            "r2_std": 0.0104
+          }
+        }
+      },
+      "A2 Moderate": {
+        "mean_pmae_mean": 29.5513,
+        "mean_pmae_std": 0.1398,
+        "mean_r2_mean": 0.7968,
+        "mean_r2_std": 0.0025,
+        "per_seed": {
+          "42": {
+            "mean_pmae": 29.3918,
+            "mean_r2": 0.796
+          },
+          "123": {
+            "mean_pmae": 29.6526,
+            "mean_r2": 0.7948
+          },
+          "456": {
+            "mean_pmae": 29.6094,
+            "mean_r2": 0.7997
+          }
+        },
+        "targets": {
+          "mass": {
+            "mae_mean": 36.6025,
+            "mae_std": 0.9336,
+            "pmae_mean": 18.1228,
+            "pmae_std": 0.4623,
+            "r2_mean": 0.8775,
+            "r2_std": 0.008
+          },
+          "calories": {
+            "mae_mean": 58.9332,
+            "mae_std": 0.4768,
+            "pmae_mean": 25.1302,
+            "pmae_std": 0.2033,
+            "r2_mean": 0.8383,
+            "r2_std": 0.0019
+          },
+          "protein": {
+            "mae_mean": 5.7625,
+            "mae_std": 0.134,
+            "pmae_mean": 37.3857,
+            "pmae_std": 0.8692,
+            "r2_mean": 0.7514,
+            "r2_std": 0.0037
+          },
+          "fat": {
+            "mae_mean": 4.2684,
+            "mae_std": 0.0312,
+            "pmae_mean": 35.598,
+            "pmae_std": 0.2598,
+            "r2_mean": 0.7709,
+            "r2_std": 0.0052
+          },
+          "carbohydrate": {
+            "mae_mean": 5.869,
+            "mae_std": 0.0523,
+            "pmae_mean": 31.5196,
+            "pmae_std": 0.2808,
+            "r2_mean": 0.746,
+            "r2_std": 0.0067
+          }
+        }
+      },
+      "A3 Strong": {
+        "mean_pmae_mean": 29.474,
+        "mean_pmae_std": 0.1647,
+        "mean_r2_mean": 0.7956,
+        "mean_r2_std": 0.0065,
+        "per_seed": {
+          "42": {
+            "mean_pmae": 29.5689,
+            "mean_r2": 0.7904
+          },
+          "123": {
+            "mean_pmae": 29.5691,
+            "mean_r2": 0.7933
+          },
+          "456": {
+            "mean_pmae": 29.2838,
+            "mean_r2": 0.8029
+          }
+        },
+        "targets": {
+          "mass": {
+            "mae_mean": 37.9739,
+            "mae_std": 0.7547,
+            "pmae_mean": 18.8018,
+            "pmae_std": 0.3736,
+            "r2_mean": 0.8649,
+            "r2_std": 0.007
+          },
+          "calories": {
+            "mae_mean": 58.9175,
+            "mae_std": 0.3282,
+            "pmae_mean": 25.1235,
+            "pmae_std": 0.1399,
+            "r2_mean": 0.8376,
+            "r2_std": 0.0069
+          },
+          "protein": {
+            "mae_mean": 5.5261,
+            "mae_std": 0.0662,
+            "pmae_mean": 35.8521,
+            "pmae_std": 0.4297,
+            "r2_mean": 0.7656,
+            "r2_std": 0.0032
+          },
+          "fat": {
+            "mae_mean": 4.2461,
+            "mae_std": 0.0676,
+            "pmae_mean": 35.4121,
+            "pmae_std": 0.5639,
+            "r2_mean": 0.7758,
+            "r2_std": 0.0079
+          },
+          "carbohydrate": {
+            "mae_mean": 5.992,
+            "mae_std": 0.0855,
+            "pmae_mean": 32.1803,
+            "pmae_std": 0.4591,
+            "r2_mean": 0.7338,
+            "r2_std": 0.0121
+          }
+        }
+      }
+    },
+    "corr19_summary": {
+      "A0 Clean Baseline": {
+        "mean_pmae_mean": 48.4189,
+        "mean_pmae_std": 2.1834,
+        "mean_r2_mean": 0.4816,
+        "mean_r2_std": 0.0439,
+        "per_seed": {
+          "42": {
+            "mean_pmae": 50.9248,
+            "mean_r2": 0.4313
+          },
+          "123": {
+            "mean_pmae": 46.9256,
+            "mean_r2": 0.5115
+          },
+          "456": {
+            "mean_pmae": 47.4064,
+            "mean_r2": 0.5021
+          }
+        },
+        "targets": {
+          "mass": {
+            "mae_mean": 62.4535,
+            "mae_std": 3.1085,
+            "pmae_mean": 30.9223,
+            "pmae_std": 1.5391,
+            "r2_mean": 0.6208,
+            "r2_std": 0.0388
+          },
+          "calories": {
+            "mae_mean": 102.5496,
+            "mae_std": 5.8799,
+            "pmae_mean": 43.729,
+            "pmae_std": 2.5073,
+            "r2_mean": 0.5163,
+            "r2_std": 0.0584
+          },
+          "protein": {
+            "mae_mean": 8.9349,
+            "mae_std": 0.3178,
+            "pmae_mean": 57.9678,
+            "pmae_std": 2.0617,
+            "r2_mean": 0.4469,
+            "r2_std": 0.0444
+          },
+          "fat": {
+            "mae_mean": 7.3806,
+            "mae_std": 0.4918,
+            "pmae_mean": 61.554,
+            "pmae_std": 4.1013,
+            "r2_mean": 0.3754,
+            "r2_std": 0.0809
+          },
+          "carbohydrate": {
+            "mae_mean": 8.9231,
+            "mae_std": 0.3152,
+            "pmae_mean": 47.9215,
+            "pmae_std": 1.6929,
+            "r2_mean": 0.4487,
+            "r2_std": 0.0371
+          }
+        }
+      },
+      "Phase-3 Robust": {
+        "mean_pmae_mean": 44.0786,
+        "mean_pmae_std": 1.0298,
+        "mean_r2_mean": 0.5725,
+        "mean_r2_std": 0.0203,
+        "per_seed": {
+          "42": {
+            "mean_pmae": 43.7776,
+            "mean_r2": 0.5794
+          },
+          "123": {
+            "mean_pmae": 45.2254,
+            "mean_r2": 0.5498
+          },
+          "456": {
+            "mean_pmae": 43.2328,
+            "mean_r2": 0.5885
+          }
+        },
+        "targets": {
+          "mass": {
+            "mae_mean": 57.0469,
+            "mae_std": 2.8833,
+            "pmae_mean": 28.2453,
+            "pmae_std": 1.4276,
+            "r2_mean": 0.6903,
+            "r2_std": 0.0332
+          },
+          "calories": {
+            "mae_mean": 91.5535,
+            "mae_std": 1.7663,
+            "pmae_mean": 39.0401,
+            "pmae_std": 0.7532,
+            "r2_mean": 0.6237,
+            "r2_std": 0.016
+          },
+          "protein": {
+            "mae_mean": 8.3804,
+            "mae_std": 0.1789,
+            "pmae_mean": 54.3701,
+            "pmae_std": 1.1605,
+            "r2_mean": 0.511,
+            "r2_std": 0.009
+          },
+          "fat": {
+            "mae_mean": 6.4618,
+            "mae_std": 0.1094,
+            "pmae_mean": 53.891,
+            "pmae_std": 0.912,
+            "r2_mean": 0.5177,
+            "r2_std": 0.0125
+          },
+          "carbohydrate": {
+            "mae_mean": 8.3505,
+            "mae_std": 0.1799,
+            "pmae_mean": 44.8467,
+            "pmae_std": 0.9664,
+            "r2_mean": 0.5201,
+            "r2_std": 0.0319
+          }
+        }
+      },
+      "A1 Light": {
+        "mean_pmae_mean": 48.1729,
+        "mean_pmae_std": 2.1185,
+        "mean_r2_mean": 0.488,
+        "mean_r2_std": 0.0444,
+        "per_seed": {
+          "42": {
+            "mean_pmae": 50.6003,
+            "mean_r2": 0.437
+          },
+          "123": {
+            "mean_pmae": 46.6969,
+            "mean_r2": 0.5184
+          },
+          "456": {
+            "mean_pmae": 47.2214,
+            "mean_r2": 0.5087
+          }
+        },
+        "targets": {
+          "mass": {
+            "mae_mean": 60.8437,
+            "mae_std": 3.109,
+            "pmae_mean": 30.1252,
+            "pmae_std": 1.5394,
+            "r2_mean": 0.6406,
+            "r2_std": 0.04
+          },
+          "calories": {
+            "mae_mean": 101.6358,
+            "mae_std": 5.845,
+            "pmae_mean": 43.3394,
+            "pmae_std": 2.4924,
+            "r2_mean": 0.526,
+            "r2_std": 0.0593
+          },
+          "protein": {
+            "mae_mean": 8.8935,
+            "mae_std": 0.2089,
+            "pmae_mean": 57.6987,
+            "pmae_std": 1.3551,
+            "r2_mean": 0.4537,
+            "r2_std": 0.0334
+          },
+          "fat": {
+            "mae_mean": 7.4217,
+            "mae_std": 0.5362,
+            "pmae_mean": 61.8963,
+            "pmae_std": 4.4718,
+            "r2_mean": 0.3686,
+            "r2_std": 0.0876
+          },
+          "carbohydrate": {
+            "mae_mean": 8.9013,
+            "mae_std": 0.3115,
+            "pmae_mean": 47.8048,
+            "pmae_std": 1.6729,
+            "r2_mean": 0.4513,
+            "r2_std": 0.0353
+          }
+        }
+      },
+      "A2 Moderate": {
+        "mean_pmae_mean": 48.2408,
+        "mean_pmae_std": 1.9955,
+        "mean_r2_mean": 0.4863,
+        "mean_r2_std": 0.0422,
+        "per_seed": {
+          "42": {
+            "mean_pmae": 50.4975,
+            "mean_r2": 0.4387
+          },
+          "123": {
+            "mean_pmae": 46.7096,
+            "mean_r2": 0.5192
+          },
+          "456": {
+            "mean_pmae": 47.5151,
+            "mean_r2": 0.5012
+          }
+        },
+        "targets": {
+          "mass": {
+            "mae_mean": 61.2179,
+            "mae_std": 3.0644,
+            "pmae_mean": 30.3105,
+            "pmae_std": 1.5173,
+            "r2_mean": 0.6364,
+            "r2_std": 0.0391
+          },
+          "calories": {
+            "mae_mean": 101.562,
+            "mae_std": 5.803,
+            "pmae_mean": 43.3079,
+            "pmae_std": 2.4745,
+            "r2_mean": 0.525,
+            "r2_std": 0.0592
+          },
+          "protein": {
+            "mae_mean": 8.9195,
+            "mae_std": 0.2314,
+            "pmae_mean": 57.8677,
+            "pmae_std": 1.5011,
+            "r2_mean": 0.4498,
+            "r2_std": 0.037
+          },
+          "fat": {
+            "mae_mean": 7.399,
+            "mae_std": 0.4816,
+            "pmae_mean": 61.7075,
+            "pmae_std": 4.0161,
+            "r2_mean": 0.372,
+            "r2_std": 0.0796
+          },
+          "carbohydrate": {
+            "mae_mean": 8.9396,
+            "mae_std": 0.2707,
+            "pmae_mean": 48.0101,
+            "pmae_std": 1.4537,
+            "r2_mean": 0.4485,
+            "r2_std": 0.0273
+          }
+        }
+      },
+      "A3 Strong": {
+        "mean_pmae_mean": 47.172,
+        "mean_pmae_std": 1.5625,
+        "mean_r2_mean": 0.504,
+        "mean_r2_std": 0.0317,
+        "per_seed": {
+          "42": {
+            "mean_pmae": 48.9749,
+            "mean_r2": 0.4674
+          },
+          "123": {
+            "mean_pmae": 46.2107,
+            "mean_r2": 0.5235
+          },
+          "456": {
+            "mean_pmae": 46.3305,
+            "mean_r2": 0.5212
+          }
+        },
+        "targets": {
+          "mass": {
+            "mae_mean": 61.9763,
+            "mae_std": 2.3201,
+            "pmae_mean": 30.686,
+            "pmae_std": 1.1488,
+            "r2_mean": 0.6258,
+            "r2_std": 0.0287
+          },
+          "calories": {
+            "mae_mean": 99.5261,
+            "mae_std": 4.2361,
+            "pmae_mean": 42.4397,
+            "pmae_std": 1.8063,
+            "r2_mean": 0.5466,
+            "r2_std": 0.0425
+          },
+          "protein": {
+            "mae_mean": 8.5042,
+            "mae_std": 0.2074,
+            "pmae_mean": 55.1735,
+            "pmae_std": 1.3452,
+            "r2_mean": 0.4887,
+            "r2_std": 0.0295
+          },
+          "fat": {
+            "mae_mean": 7.1311,
+            "mae_std": 0.3448,
+            "pmae_mean": 59.4732,
+            "pmae_std": 2.8753,
+            "r2_mean": 0.415,
+            "r2_std": 0.0553
+          },
+          "carbohydrate": {
+            "mae_mean": 8.954,
+            "mae_std": 0.274,
+            "pmae_mean": 48.0877,
+            "pmae_std": 1.4713,
+            "r2_mean": 0.4439,
+            "r2_std": 0.0288
+          }
+        }
+      }
+    },
+    "family_r2_summary": {
+      "A0 Clean Baseline": {
+        "Gaussian Blur": {
+          "r2_mean": 0.0125,
+          "r2_std": 0.1691,
+          "pmae_mean": 73.4896,
+          "pmae_std": 6.7277
+        },
+        "Gaussian Noise": {
+          "r2_mean": 0.4548,
+          "r2_std": 0.0087,
+          "pmae_mean": 50.0347,
+          "pmae_std": 1.4504
+        },
+        "Brightness": {
+          "r2_mean": 0.7712,
+          "r2_std": 0.0061,
+          "pmae_mean": 31.5874,
+          "pmae_std": 0.1825
+        },
+        "Contrast": {
+          "r2_mean": 0.6739,
+          "r2_std": 0.0051,
+          "pmae_mean": 37.0237,
+          "pmae_std": 0.2607
+        },
+        "JPEG": {
+          "r2_mean": 0.6621,
+          "r2_std": 0.0054,
+          "pmae_mean": 38.7779,
+          "pmae_std": 0.4615
+        },
+        "Resolution": {
+          "r2_mean": 0.2189,
+          "r2_std": 0.118,
+          "pmae_mean": 65.2106,
+          "pmae_std": 5.4204
+        }
+      },
+      "Phase-3 Robust": {
+        "Gaussian Blur": {
+          "r2_mean": 0.2954,
+          "r2_std": 0.0527,
+          "pmae_mean": 61.3814,
+          "pmae_std": 2.4143
+        },
+        "Gaussian Noise": {
+          "r2_mean": 0.4815,
+          "r2_std": 0.0209,
+          "pmae_mean": 48.2885,
+          "pmae_std": 0.3834
+        },
+        "Brightness": {
+          "r2_mean": 0.784,
+          "r2_std": 0.0068,
+          "pmae_mean": 30.8551,
+          "pmae_std": 0.3071
+        },
+        "Contrast": {
+          "r2_mean": 0.6908,
+          "r2_std": 0.0032,
+          "pmae_mean": 36.0965,
+          "pmae_std": 0.1069
+        },
+        "JPEG": {
+          "r2_mean": 0.6835,
+          "r2_std": 0.0125,
+          "pmae_mean": 37.1471,
+          "pmae_std": 0.8061
+        },
+        "Resolution": {
+          "r2_mean": 0.4295,
+          "r2_std": 0.0428,
+          "pmae_mean": 55.111,
+          "pmae_std": 2.6149
+        }
+      },
+      "A1 Light": {
+        "Gaussian Blur": {
+          "r2_mean": 0.0393,
+          "r2_std": 0.1689,
+          "pmae_mean": 72.4934,
+          "pmae_std": 6.7186
+        },
+        "Gaussian Noise": {
+          "r2_mean": 0.4465,
+          "r2_std": 0.0092,
+          "pmae_mean": 50.4092,
+          "pmae_std": 1.2559
+        },
+        "Brightness": {
+          "r2_mean": 0.7749,
+          "r2_std": 0.004,
+          "pmae_mean": 31.4532,
+          "pmae_std": 0.075
+        },
+        "Contrast": {
+          "r2_mean": 0.6784,
+          "r2_std": 0.004,
+          "pmae_mean": 36.8861,
+          "pmae_std": 0.3052
+        },
+        "JPEG": {
+          "r2_mean": 0.6664,
+          "r2_std": 0.0063,
+          "pmae_mean": 38.5856,
+          "pmae_std": 0.3422
+        },
+        "Resolution": {
+          "r2_mean": 0.227,
+          "r2_std": 0.1242,
+          "pmae_mean": 64.7829,
+          "pmae_std": 5.5751
+        }
+      },
+      "A2 Moderate": {
+        "Gaussian Blur": {
+          "r2_mean": 0.0319,
+          "r2_std": 0.1701,
+          "pmae_mean": 72.8967,
+          "pmae_std": 6.7074
+        },
+        "Gaussian Noise": {
+          "r2_mean": 0.4539,
+          "r2_std": 0.02,
+          "pmae_mean": 49.6948,
+          "pmae_std": 0.7713
+        },
+        "Brightness": {
+          "r2_mean": 0.7723,
+          "r2_std": 0.002,
+          "pmae_mean": 31.6509,
+          "pmae_std": 0.0673
+        },
+        "Contrast": {
+          "r2_mean": 0.677,
+          "r2_std": 0.0039,
+          "pmae_mean": 36.8973,
+          "pmae_std": 0.2088
+        },
+        "JPEG": {
+          "r2_mean": 0.6639,
+          "r2_std": 0.0065,
+          "pmae_mean": 38.7277,
+          "pmae_std": 0.2754
+        },
+        "Resolution": {
+          "r2_mean": 0.2236,
+          "r2_std": 0.1214,
+          "pmae_mean": 65.1072,
+          "pmae_std": 5.4489
+        }
+      },
+      "A3 Strong": {
+        "Gaussian Blur": {
+          "r2_mean": 0.1051,
+          "r2_std": 0.1253,
+          "pmae_mean": 69.8582,
+          "pmae_std": 5.2152
+        },
+        "Gaussian Noise": {
+          "r2_mean": 0.468,
+          "r2_std": 0.0241,
+          "pmae_mean": 48.1143,
+          "pmae_std": 0.611
+        },
+        "Brightness": {
+          "r2_mean": 0.7677,
+          "r2_std": 0.005,
+          "pmae_mean": 31.6828,
+          "pmae_std": 0.1642
+        },
+        "Contrast": {
+          "r2_mean": 0.6598,
+          "r2_std": 0.006,
+          "pmae_mean": 37.5986,
+          "pmae_std": 0.3282
+        },
+        "JPEG": {
+          "r2_mean": 0.659,
+          "r2_std": 0.0059,
+          "pmae_mean": 38.4577,
+          "pmae_std": 0.3374
+        },
+        "Resolution": {
+          "r2_mean": 0.2764,
+          "r2_std": 0.0823,
+          "pmae_mean": 62.4836,
+          "pmae_std": 3.9824
+        }
+      }
+    },
+    "multiseed_family_tests_vs_a0": {
+      "Phase-3 Robust": {
+        "family_wins_vs_a0": 6,
+        "family_total": 6,
+        "mean_delta_r2": 0.0952,
+        "wilcoxon_p": 0.0312,
+        "sign_p": 0.0312
+      },
+      "A1 Light": {
+        "family_wins_vs_a0": 5,
+        "family_total": 6,
+        "mean_delta_r2": 0.0065,
+        "wilcoxon_p": 0.3125,
+        "sign_p": 0.2188
+      },
+      "A2 Moderate": {
+        "family_wins_vs_a0": 5,
+        "family_total": 6,
+        "mean_delta_r2": 0.0049,
+        "wilcoxon_p": 0.0625,
+        "sign_p": 0.2188
+      },
+      "A3 Strong": {
+        "family_wins_vs_a0": 3,
+        "family_total": 6,
+        "mean_delta_r2": 0.0238,
+        "wilcoxon_p": 0.5625,
+        "sign_p": 1.0
+      }
+    },
+    "per_seed_comparisons": {
+      "42": {
+        "phase3_vs_a0_pair_wins": 90,
+        "phase3_pair_total": 95,
+        "phase3_binomial_p": 0.0,
+        "a3_vs_a0_pair_wins": 56,
+        "a3_pair_total": 95,
+        "a3_binomial_p": 0.1002,
+        "a3_vs_a0_family_r2_wins": 3,
+        "a3_family_wilcoxon_p": 0.4375,
+        "a3_mean_delta_r2": 0.0361
+      },
+      "123": {
+        "phase3_vs_a0_pair_wins": 87,
+        "phase3_pair_total": 95,
+        "phase3_binomial_p": 0.0,
+        "a3_vs_a0_pair_wins": 63,
+        "a3_pair_total": 95,
+        "a3_binomial_p": 0.0019,
+        "a3_vs_a0_family_r2_wins": 3,
+        "a3_family_wilcoxon_p": 0.6875,
+        "a3_mean_delta_r2": 0.012
+      },
+      "456": {
+        "phase3_vs_a0_pair_wins": 88,
+        "phase3_pair_total": 95,
+        "phase3_binomial_p": 0.0,
+        "a3_vs_a0_pair_wins": 58,
+        "a3_pair_total": 95,
+        "a3_binomial_p": 0.0396,
+        "a3_vs_a0_family_r2_wins": 3,
+        "a3_family_wilcoxon_p": 0.4375,
+        "a3_mean_delta_r2": 0.0191
+      }
+    }
   }
 }

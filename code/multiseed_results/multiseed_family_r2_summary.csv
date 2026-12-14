@@ -1,0 +1,31 @@
+Model,Family,Mean_R2_Mean,Mean_R2_Std,Mean_PMAE_Mean,Mean_PMAE_Std
+A0 Clean Baseline,Gaussian Blur,0.0125,0.1691,73.4896,6.7277
+A0 Clean Baseline,Gaussian Noise,0.4548,0.0087,50.0347,1.4504
+A0 Clean Baseline,Brightness,0.7712,0.0061,31.5874,0.1825
+A0 Clean Baseline,Contrast,0.6739,0.0051,37.0237,0.2607
+A0 Clean Baseline,JPEG,0.6621,0.0054,38.7779,0.4615
+A0 Clean Baseline,Resolution,0.2189,0.118,65.2106,5.4204
+Phase-3 Robust,Gaussian Blur,0.2954,0.0527,61.3814,2.4143
+Phase-3 Robust,Gaussian Noise,0.4815,0.0209,48.2885,0.3834
+Phase-3 Robust,Brightness,0.784,0.0068,30.8551,0.3071
+Phase-3 Robust,Contrast,0.6908,0.0032,36.0965,0.1069
+Phase-3 Robust,JPEG,0.6835,0.0125,37.1471,0.8061
+Phase-3 Robust,Resolution,0.4295,0.0428,55.111,2.6149
+A1 Light,Gaussian Blur,0.0393,0.1689,72.4934,6.7186
+A1 Light,Gaussian Noise,0.4465,0.0092,50.4092,1.2559
+A1 Light,Brightness,0.7749,0.004,31.4532,0.075
+A1 Light,Contrast,0.6784,0.004,36.8861,0.3052
+A1 Light,JPEG,0.6664,0.0063,38.5856,0.3422
+A1 Light,Resolution,0.227,0.1242,64.7829,5.5751
+A2 Moderate,Gaussian Blur,0.0319,0.1701,72.8967,6.7074
+A2 Moderate,Gaussian Noise,0.4539,0.02,49.6948,0.7713
+A2 Moderate,Brightness,0.7723,0.002,31.6509,0.0673
+A2 Moderate,Contrast,0.677,0.0039,36.8973,0.2088
+A2 Moderate,JPEG,0.6639,0.0065,38.7277,0.2754
+A2 Moderate,Resolution,0.2236,0.1214,65.1072,5.4489
+A3 Strong,Gaussian Blur,0.1051,0.1253,69.8582,5.2152
+A3 Strong,Gaussian Noise,0.468,0.0241,48.1143,0.611
+A3 Strong,Brightness,0.7677,0.005,31.6828,0.1642
+A3 Strong,Contrast,0.6598,0.006,37.5986,0.3282
+A3 Strong,JPEG,0.659,0.0059,38.4577,0.3374
+A3 Strong,Resolution,0.2764,0.0823,62.4836,3.9824

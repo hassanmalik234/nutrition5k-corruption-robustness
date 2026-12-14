@@ -353,6 +353,98 @@ def generate_fig9_ablation_and_families(metrics: dict, out_dir: pathlib.Path):
     plt.close()
 
 
+def generate_fig10_multiseed(ms_report: dict, out_dir: pathlib.Path):
+    """Fig. 10: 3-seed (42, 123, 456) Clean vs 19-Corruption PMAE trade-off and 6-Family R² with +/- std."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.4, 4.4), gridspec_kw={"width_ratios": [0.95, 1.18]})
+
+    # Panel (a): Clean vs 19-Corruption Mean PMAE (mean +/- std across 3 seeds)
+    models = ["A0 Clean Baseline", "Phase-3 Robust", "A1 Light", "A2 Moderate", "A3 Strong"]
+    short = {
+        "A0 Clean Baseline": "A0 Baseline",
+        "Phase-3 Robust": "Phase-3 Robust (tf.case)",
+        "A1 Light": "A1 Light",
+        "A2 Moderate": "A2 Moderate",
+        "A3 Strong": "A3 Strong",
+    }
+    colors = {
+        "A0 Clean Baseline": SLATE,
+        "Phase-3 Robust": TEAL,
+        "A1 Light": "#E69F00",
+        "A2 Moderate": BLUE,
+        "A3 Strong": GREEN,
+    }
+    label_pos = {
+        "A0 Clean Baseline": (28.76, 50.85, "left"),
+        "A1 Light": (28.76, 46.15, "left"),
+        "A2 Moderate": (29.66, 50.55, "left"),
+        "A3 Strong": (29.62, 45.15, "left"),
+        "Phase-3 Robust": (29.27, 43.35, "left"),
+    }
+
+    for m in models:
+        cd = ms_report["clean_summary"][m]
+        kd = ms_report["corr19_summary"][m]
+        cx, sx = cd["mean_pmae_mean"], cd["mean_pmae_std"]
+        cy, sy = kd["mean_pmae_mean"], kd["mean_pmae_std"]
+        is_best = m == "Phase-3 Robust"
+        ax1.errorbar(
+            cx, cy, xerr=sx, yerr=sy,
+            fmt="*" if is_best else "o",
+            markersize=12 if is_best else 7.5,
+            color=colors[m], ecolor=colors[m], elinewidth=1.1, capsize=3,
+            markeredgecolor="#111827", markeredgewidth=0.7, zorder=4,
+        )
+        tx, ty, ha = label_pos[m]
+        ax1.annotate(
+            f"{short[m]}\n({cx:.2f}±{sx:.2f}%, {cy:.2f}±{sy:.2f}%)",
+            xy=(cx, cy), xytext=(tx, ty),
+            fontsize=7.3, fontweight="bold" if m in ("Phase-3 Robust", "A3 Strong") else "normal",
+            ha=ha, va="center",
+            arrowprops=dict(arrowstyle="-", color="#6B7280", lw=0.75, shrinkA=2, shrinkB=4),
+            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#D1D5DB", alpha=0.94),
+            zorder=5,
+        )
+
+    ax1.set_xlim(28.66, 30.38)
+    ax1.set_ylim(42.3, 52.1)
+    ax1.set_xlabel("3-Seed Clean Mean PMAE (%) [Lower is Better]")
+    ax1.set_ylabel("3-Seed 19-Corruption Mean PMAE (%) [Lower is Better]")
+    ax1.set_title("(a) 3-Seed Clean vs. Corrupted PMAE (Seeds 42, 123, 456)\n(Error Bars = ±1 SD Across Random Initializations)")
+    ax1.grid(True, linestyle="--", alpha=0.35)
+
+    # Panel (b): Grouped bar chart with +/- std across 6 corruption families
+    fams_api = ["Gaussian Blur", "Resolution", "Gaussian Noise", "JPEG", "Contrast", "Brightness"]
+    fams_lbl = ["Blur", "Resolution", "Noise", "JPEG", "Contrast", "Brightness"]
+    x = np.arange(len(fams_api))
+    w = 0.25
+    bar_specs = [
+        ("A0 Clean Baseline", "A0 Baseline", "#94A3B8"),
+        ("A3 Strong", "A3 Strong (Corruption-Agnostic)", GREEN),
+        ("Phase-3 Robust", "Phase-3 Robust (6/6 Best, p = 0.031)", TEAL),
+    ]
+    for idx, (mkey, mlbl, col) in enumerate(bar_specs):
+        means = [ms_report["family_r2_summary"][mkey][f]["r2_mean"] for f in fams_api]
+        stds = [ms_report["family_r2_summary"][mkey][f]["r2_std"] for f in fams_api]
+        ax2.bar(
+            x + (idx - 1.0) * w, means, w, yerr=stds,
+            capsize=2.5, error_kw=dict(elinewidth=0.9, ecolor="#1F2937"),
+            label=mlbl, color=col, edgecolor="#1F2937", linewidth=0.45, zorder=3,
+        )
+
+    ax2.axhline(0, color="#111827", linewidth=0.9)
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(fams_lbl)
+    ax2.set_ylabel("3-Seed Mean R² Across Severities & Targets (± SD)")
+    ax2.set_ylim(-0.22, 0.90)
+    ax2.set_title("(b) 3-Seed Per-Family Mean R² Across 6 Corruption Families\n(Phase-3 Wins 6/6 Families, Wilcoxon p = 0.031; A3 Beats A0 on Blur/Res)")
+    ax2.legend(loc="upper left", frameon=True, fontsize=7.5)
+    ax2.grid(axis="y", linestyle="--", alpha=0.35, zorder=0)
+
+    plt.tight_layout(w_pad=1.8)
+    plt.savefig(out_dir / "fig10_multiseed_comparison.png", dpi=300, bbox_inches="tight")
+    plt.close()
+
+
 def main():
     set_pub_style()
     code_dir = pathlib.Path(__file__).resolve().parents[1]
@@ -366,7 +458,10 @@ def main():
     metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
 
     if pdf_path.exists():
-        extract_originals(pdf_path, fig_dir)
+        try:
+            extract_originals(pdf_path, fig_dir)
+        except ImportError:
+            print(f"Note: pymupdf not installed; keeping pre-extracted fig2/fig3/fig5/fig7 in {fig_dir}.")
     else:
         print(f"Note: Original draft PDF not present at {pdf_path}; keeping pre-extracted fig2/fig3/fig5/fig7 in {fig_dir}.")
     generate_fig1_architecture(fig_dir)
@@ -374,6 +469,10 @@ def main():
     generate_fig6_baseline_severity(fig_dir)
     generate_fig8_phase3_tradeoff(metrics, fig_dir)
     generate_fig9_ablation_and_families(metrics, fig_dir)
+    ms_path = code_dir / "multiseed_results" / "multiseed_report.json"
+    if ms_path.exists():
+        ms_report = json.loads(ms_path.read_text(encoding="utf-8"))
+        generate_fig10_multiseed(ms_report, fig_dir)
 
     print("Generated/extracted all figures in:", fig_dir)
     for p in sorted(fig_dir.glob("*.png")):

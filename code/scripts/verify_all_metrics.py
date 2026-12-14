@@ -191,6 +191,61 @@ def resolve_notebook_path(cli_notebook: pathlib.Path | None = None) -> pathlib.P
     sys.exit(1)
 
 
+def verify_multiseed_results(code_dir: pathlib.Path) -> dict | None:
+    """
+    Independently recompute and assert all 3-seed (42, 123, 456) summary metrics
+    and statistical tests from `code/multiseed_results/all_seeds_results.csv`
+    against `code/multiseed_results/multiseed_report.json`.
+    """
+    ms_dir = code_dir / "multiseed_results"
+    csv_path = ms_dir / "all_seeds_results.csv"
+    rep_path = ms_dir / "multiseed_report.json"
+    if not csv_path.exists() or not rep_path.exists():
+        return None
+
+    df = pd.read_csv(csv_path)
+    saved = json.loads(rep_path.read_text(encoding="utf-8"))
+    assert len(df) == 1500, f"Expected 1500 rows (3 seeds x 5 models x 20 conds x 5 targets), got {len(df)}"
+    assert sorted(df["Seed"].unique().tolist()) == [42, 123, 456]
+
+    models = ["A0 Clean Baseline", "Phase-3 Robust", "A1 Light", "A2 Moderate", "A3 Strong"]
+    families = ["Gaussian Blur", "Gaussian Noise", "Brightness", "Contrast", "JPEG", "Resolution"]
+
+    for cond_key, sub in [("clean_summary", df[df["Condition"] == "Clean"]), ("corr19_summary", df[df["Condition"] != "Clean"])]:
+        per_seed_t = sub.groupby(["Seed", "Model", "Target"], as_index=False).agg(PMAE=("PMAE", "mean"), R2=("R2", "mean"))
+        per_seed_m = per_seed_t.groupby(["Seed", "Model"], as_index=False).agg(Mean_PMAE=("PMAE", "mean"), Mean_R2=("R2", "mean"))
+        for m in models:
+            ov = per_seed_m[per_seed_m["Model"] == m]
+            p_mean, p_std = float(ov["Mean_PMAE"].mean()), float(ov["Mean_PMAE"].std(ddof=1))
+            r_mean, r_std = float(ov["Mean_R2"].mean()), float(ov["Mean_R2"].std(ddof=1))
+            ref = saved[cond_key][m]
+            assert abs(p_mean - ref["mean_pmae_mean"]) < 1e-3, f"{cond_key} {m} PMAE mean mismatch"
+            assert abs(p_std - ref["mean_pmae_std"]) < 1e-3, f"{cond_key} {m} PMAE std mismatch"
+            assert abs(r_mean - ref["mean_r2_mean"]) < 1e-3, f"{cond_key} {m} R2 mean mismatch"
+            assert abs(r_std - ref["mean_r2_std"]) < 1e-3, f"{cond_key} {m} R2 std mismatch"
+
+    corr_df = df[df["Condition"] != "Clean"]
+    fam_df = corr_df.groupby(["Seed", "Model", "Family"], as_index=False).agg(Mean_R2=("R2", "mean"))
+    a0_fam = np.array([fam_df[(fam_df["Model"] == "A0 Clean Baseline") & (fam_df["Family"] == f)]["Mean_R2"].mean() for f in families])
+    for m in models[1:]:
+        m_fam = np.array([fam_df[(fam_df["Model"] == m) & (fam_df["Family"] == f)]["Mean_R2"].mean() for f in families])
+        diff = m_fam - a0_fam
+        wins = int((diff > 0).sum())
+        w_p = float(stats.wilcoxon(diff).pvalue)
+        ref_t = saved["multiseed_family_tests_vs_a0"][m]
+        assert wins == ref_t["family_wins_vs_a0"], f"{m} family wins mismatch"
+        assert abs(w_p - ref_t["wilcoxon_p"]) < 1e-3, f"{m} family wilcoxon p mismatch"
+
+    for s in [42, 123, 456]:
+        piv = corr_df[corr_df["Seed"] == s].pivot(index=["Condition", "Target"], columns="Model", values="PMAE")
+        p3_w = int((piv["Phase-3 Robust"] < piv["A0 Clean Baseline"]).sum())
+        a3_w = int((piv["A3 Strong"] < piv["A0 Clean Baseline"]).sum())
+        assert p3_w == saved["per_seed_comparisons"][str(s)]["phase3_vs_a0_pair_wins"]
+        assert a3_w == saved["per_seed_comparisons"][str(s)]["a3_vs_a0_pair_wins"]
+
+    return saved
+
+
 def main():
     parser = argparse.ArgumentParser(description="Verify all paper metrics against executed Colab notebook outputs.")
     parser.add_argument("--notebook", type=pathlib.Path, default=None, help="Optional path to executed .ipynb notebook.")
@@ -284,6 +339,10 @@ def main():
     }
 
     out_path = pathlib.Path(__file__).resolve().parents[1] / "verified_metrics.json"
+    code_dir = out_path.parent
+    multiseed_report = verify_multiseed_results(code_dir)
+    if multiseed_report is not None:
+        report["multiseed_replication_42_123_456"] = multiseed_report
     out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
     print("=== VERIFICATION PASSED ===")
@@ -293,6 +352,12 @@ def main():
     print("Phase-3 Binomial Sign Test (49/95): p =", report["phase3_binomial_49_of_95_p"])
     print("Phase-4 19-Corruption Mean PMAE (%):", {m: d["mean_pmae"] for m, d in phase4_pmae.items()})
     print("Phase-4 A3 vs A0 Stats:", json.dumps(ablation_stats["A3 Strong"], indent=2))
+    if multiseed_report is not None:
+        print("3-Seed (42, 123, 456) 19-Corr Mean PMAE (%):", {
+            m: f"{d['mean_pmae_mean']:.2f} +/- {d['mean_pmae_std']:.2f}"
+            for m, d in multiseed_report["corr19_summary"].items()
+        })
+        print("3-Seed Phase-3 Family Wins vs A0:", multiseed_report["multiseed_family_tests_vs_a0"]["Phase-3 Robust"])
     print(f"Saved full verified report to: {out_path}")
 
 
