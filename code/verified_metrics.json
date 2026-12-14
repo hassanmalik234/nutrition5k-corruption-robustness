@@ -1,0 +1,335 @@
+{
+  "recovered_test_means_n524": {
+    "mass": {
+      "mean": 201.96946406244115,
+      "std_across_checks": 7.120180001471139e-06,
+      "n_checks": 12
+    },
+    "calories": {
+      "mean": 234.51162626431577,
+      "std_across_checks": 1.0908543995647695e-05,
+      "n_checks": 12
+    },
+    "protein": {
+      "mean": 15.413648383581048,
+      "std_across_checks": 8.04754122705844e-07,
+      "n_checks": 12
+    },
+    "fat": {
+      "mean": 11.990506768322334,
+      "std_across_checks": 4.078030331022889e-07,
+      "n_checks": 12
+    },
+    "carbohydrate": {
+      "mean": 18.62016465167793,
+      "std_across_checks": 1.0993078427655872e-06,
+      "n_checks": 12
+    }
+  },
+  "clean_pmae": {
+    "A0 Clean Baseline": {
+      "mass": 17.95,
+      "calories": 24.59,
+      "protein": 36.83,
+      "fat": 35.62,
+      "carbohydrate": 30.02,
+      "mean_pmae": 29.0,
+      "mean_r2": 0.8057
+    },
+    "Phase-3 Robust": {
+      "mass": 19.08,
+      "calories": 25.12,
+      "protein": 38.37,
+      "fat": 35.62,
+      "carbohydrate": 30.36,
+      "mean_pmae": 29.71,
+      "mean_r2": 0.8022
+    },
+    "A1 Light": {
+      "mass": 18.23,
+      "calories": 25.01,
+      "protein": 38.02,
+      "fat": 36.06,
+      "carbohydrate": 30.06,
+      "mean_pmae": 29.48,
+      "mean_r2": 0.8007
+    },
+    "A2 Moderate": {
+      "mass": 17.89,
+      "calories": 24.74,
+      "protein": 37.38,
+      "fat": 35.66,
+      "carbohydrate": 29.89,
+      "mean_pmae": 29.11,
+      "mean_r2": 0.8023
+    },
+    "A3 Strong": {
+      "mass": 17.83,
+      "calories": 24.94,
+      "protein": 37.04,
+      "fat": 35.72,
+      "carbohydrate": 29.92,
+      "mean_pmae": 29.09,
+      "mean_r2": 0.8043
+    }
+  },
+  "phase3_19corr_pmae": {
+    "Baseline": {
+      "mass": 28.78,
+      "calories": 43.13,
+      "protein": 57.53,
+      "fat": 60.75,
+      "carbohydrate": 43.4,
+      "mean_pmae": 46.72
+    },
+    "Phase-3 Robust": {
+      "mass": 29.66,
+      "calories": 41.59,
+      "protein": 57.5,
+      "fat": 56.95,
+      "carbohydrate": 44.97,
+      "mean_pmae": 46.13
+    }
+  },
+  "phase3_rel_imp_percent": {
+    "mass": -3.367812,
+    "calories": 0.999961,
+    "protein": -1.750453,
+    "fat": 2.553315,
+    "carbohydrate": -2.341631
+  },
+  "phase3_family_summary": {
+    "Resolution": {
+      "mean_imp": 8.754758,
+      "median_imp": 8.262988,
+      "delta_r2": 0.163161
+    },
+    "JPEG": {
+      "mean_imp": 4.799305,
+      "median_imp": 5.486857,
+      "delta_r2": 0.027695
+    },
+    "Contrast": {
+      "mean_imp": 3.029115,
+      "median_imp": 1.056391,
+      "delta_r2": 0.031628
+    },
+    "Brightness": {
+      "mean_imp": -0.279642,
+      "median_imp": -0.395384,
+      "delta_r2": 0.002502
+    },
+    "Gaussian Blur": {
+      "mean_imp": -4.055917,
+      "median_imp": 3.494852,
+      "delta_r2": -0.018507
+    },
+    "Gaussian Noise": {
+      "mean_imp": -17.10279,
+      "median_imp": -16.076953,
+      "delta_r2": -0.126041
+    }
+  },
+  "phase3_binomial_49_of_95_p": 0.8376,
+  "phase4_19corr_mae": {
+    "A0 Clean Baseline": {
+      "mass": 66.789,
+      "calories": 112.305,
+      "protein": 9.752,
+      "fat": 7.895,
+      "carbohydrate": 9.012
+    },
+    "A1 Light": {
+      "mass": 65.088,
+      "calories": 111.613,
+      "protein": 9.679,
+      "fat": 7.947,
+      "carbohydrate": 8.956
+    },
+    "A2 Moderate": {
+      "mass": 65.555,
+      "calories": 110.243,
+      "protein": 9.608,
+      "fat": 7.842,
+      "carbohydrate": 8.966
+    },
+    "A3 Strong": {
+      "mass": 64.461,
+      "calories": 107.273,
+      "protein": 9.267,
+      "fat": 7.654,
+      "carbohydrate": 8.854
+    }
+  },
+  "phase4_19corr_pmae": {
+    "A0 Clean Baseline": {
+      "mass": 33.07,
+      "calories": 47.89,
+      "protein": 63.27,
+      "fat": 65.84,
+      "carbohydrate": 48.4,
+      "mean_pmae": 51.69
+    },
+    "A1 Light": {
+      "mass": 32.23,
+      "calories": 47.59,
+      "protein": 62.79,
+      "fat": 66.28,
+      "carbohydrate": 48.1,
+      "mean_pmae": 51.4
+    },
+    "A2 Moderate": {
+      "mass": 32.46,
+      "calories": 47.01,
+      "protein": 62.33,
+      "fat": 65.4,
+      "carbohydrate": 48.15,
+      "mean_pmae": 51.07
+    },
+    "A3 Strong": {
+      "mass": 31.92,
+      "calories": 45.74,
+      "protein": 60.12,
+      "fat": 63.83,
+      "carbohydrate": 47.55,
+      "mean_pmae": 49.83
+    }
+  },
+  "phase4_family_r2": {
+    "A0 Clean Baseline": {
+      "Blur": -0.249,
+      "Noise": 0.4628,
+      "Brightness": 0.7608,
+      "Contrast": 0.6669,
+      "JPEG": 0.6487,
+      "Resolution": 0.0039
+    },
+    "A1 Light": {
+      "Blur": -0.2315,
+      "Noise": 0.4592,
+      "Brightness": 0.7683,
+      "Contrast": 0.6746,
+      "JPEG": 0.6581,
+      "Resolution": -0.0024
+    },
+    "A2 Moderate": {
+      "Blur": -0.1991,
+      "Noise": 0.4683,
+      "Brightness": 0.7641,
+      "Contrast": 0.6673,
+      "JPEG": 0.6549,
+      "Resolution": 0.0228
+    },
+    "A3 Strong": {
+      "Blur": -0.1122,
+      "Noise": 0.4844,
+      "Brightness": 0.7672,
+      "Contrast": 0.6702,
+      "JPEG": 0.663,
+      "Resolution": 0.0762
+    }
+  },
+  "phase4_overall": {
+    "A0 Clean Baseline": {
+      "mean_r2": 0.4022,
+      "mean_rmse": 54.3711
+    },
+    "A1 Light": {
+      "mean_r2": 0.4078,
+      "mean_rmse": 53.5982
+    },
+    "A2 Moderate": {
+      "mean_r2": 0.4157,
+      "mean_rmse": 53.5148
+    },
+    "A3 Strong": {
+      "mean_r2": 0.4428,
+      "mean_rmse": 52.5287
+    }
+  },
+  "phase4_ablation_stats": {
+    "A1 Light": {
+      "family_wins": 4,
+      "family_total": 6,
+      "mean_delta_r2_families": 0.0054,
+      "wilcoxon_p_families": 0.1562,
+      "sign_p_families": 0.6875
+    },
+    "A2 Moderate": {
+      "family_wins": 6,
+      "family_total": 6,
+      "mean_delta_r2_families": 0.014,
+      "wilcoxon_p_families": 0.0312,
+      "sign_p_families": 0.0312
+    },
+    "A3 Strong": {
+      "family_wins": 6,
+      "family_total": 6,
+      "mean_delta_r2_families": 0.0424,
+      "wilcoxon_p_families": 0.0312,
+      "sign_p_families": 0.0312,
+      "pmae_reduction_pp_per_target": {
+        "mass": 1.15,
+        "calories": 2.15,
+        "protein": 3.15,
+        "fat": 2.01,
+        "carbohydrate": 0.85
+      },
+      "mean_pmae_reduction_pp": 1.86,
+      "wilcoxon_p_targets": 0.0625
+    }
+  },
+  "bootstrap_clean_pmae_pp": {
+    "mass": {
+      "delta_pp": -1.14,
+      "ci_low_pp": -1.67,
+      "ci_high_pp": -0.59
+    },
+    "calories": {
+      "delta_pp": -0.52,
+      "ci_low_pp": -1.05,
+      "ci_high_pp": 0.01
+    },
+    "protein": {
+      "delta_pp": -1.54,
+      "ci_low_pp": -2.29,
+      "ci_high_pp": -0.81
+    },
+    "fat": {
+      "delta_pp": 0.0,
+      "ci_low_pp": -0.52,
+      "ci_high_pp": 0.52
+    },
+    "carbohydrate": {
+      "delta_pp": -0.34,
+      "ci_low_pp": -1.03,
+      "ci_high_pp": 0.36
+    }
+  },
+  "literature_clean_pmae": {
+    "Nutrition5k Mean Baseline [1]": {
+      "mass": 58.5,
+      "calories": 60.2,
+      "protein": 62.1,
+      "fat": 67.6,
+      "carbohydrate": 62.1,
+      "mean_pmae": 62.1
+    },
+    "Nutrition5k 2D Direct (RGB) [1]": {
+      "mass": 18.8,
+      "calories": 26.1,
+      "protein": 29.5,
+      "fat": 34.2,
+      "carbohydrate": 31.9,
+      "mean_pmae": 28.1
+    },
+    "DPF-Nutrition (RGB + Depth) [3]": {
+      "mass": 10.6,
+      "calories": 14.7,
+      "protein": 20.2,
+      "fat": 22.6,
+      "carbohydrate": 20.7,
+      "mean_pmae": 17.76
+    }
+  }
+}

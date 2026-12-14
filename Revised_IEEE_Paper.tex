@@ -1,0 +1,551 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{hdrbg}{RGB}{238,242,246}
+\definecolor{zebrabg}{RGB}{248,250,252}
+\definecolor{bestbg}{RGB}{237,247,237}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+\title{Evaluating Robust Deep Neural Networks for Nutritional Estimation from Food Images Under Real-World Image Quality Variations}
+
+\author{
+\IEEEauthorblockN{Muhammad Hassan Malik\IEEEauthorrefmark{1}\thanks{\IEEEauthorrefmark{1}Corresponding author: Muhammad Hassan Malik (59610@students.riphah.edu.pk).}}
+\IEEEauthorblockA{\textit{Department of Data Science}\\
+\textit{Riphah International University}\\
+Islamabad, Pakistan\\
+59610@students.riphah.edu.pk}
+\and
+\IEEEauthorblockN{Tajamul Shahzad}
+\IEEEauthorblockA{\textit{Faculty of Computing}\\
+\textit{Riphah International University}\\
+I-14 Islamabad, Pakistan\\
+tajamul.shahzad@riphah.edu.pk}
+\and
+\IEEEauthorblockN{Ghulam Zain Ul Abidin Rind}
+\IEEEauthorblockA{\textit{Department of Data Science}\\
+\textit{Riphah International University}\\
+Islamabad, Pakistan\\
+60180@students.riphah.edu.pk}
+}
+
+\maketitle
+
+\begin{abstract}
+Image-based nutritional estimation can reduce the burden of manual dietary logging, yet models trained on clean food photographs degrade sharply when visual quality deteriorates. This study evaluates corruption robustness for multi-output nutritional regression using a verified 3,490-dish overhead-RGB subset of Nutrition5k (2,443 train, 523 validation, 524 test dishes). An ImageNet-pretrained EfficientNetB0 backbone with a dense ANN head predicts mass, calories, protein, fat, and carbohydrate. To eliminate unit-mixed error summaries and enable cross-study comparison, we evaluate scale-free Percentage Mean Absolute Error (PMAE) alongside MAE, RMSE, and $R^2$. On clean test images, the baseline achieves PMAE values of 17.95\% (mass, 36.24~g), 24.59\% (calories, 57.68~kcal), 36.83\% (protein, 5.68~g), 35.62\% (fat, 4.27~g), and 30.02\% (carbohydrate, 5.59~g), yielding a 29.00\% mean PMAE. Under 19 controlled corruptions across six families, severe Gaussian blur and extreme $28\times 28$ resolution loss raise calorie MAE by 359.39\% and 376.56\%, respectively, whereas brightness shifts remain under 17.1\%. A mutually-exclusive Phase-3 corruption-aware regime (\texttt{tf.case}) improves resolution (8.75\%), JPEG (4.80\%), and contrast (3.03\%) but degrades Gaussian noise by 17.10\% and reduces overall 19-corruption mean PMAE only slightly (46.72\% to 46.13\%; 49 improved vs.\ 46 worsened pairs, exact binomial $p = 0.838$). In contrast, a unified compositional augmentation-strength ablation identifies Strong Augmentation (A3)---combining horizontal flipping, $\pm 10\%$ rotation, $\pm 20\%$ zoom, 0.35 contrast, and always-on Gaussian noise ($\sigma = 17.85$)---as the superior final model: A3 preserves clean accuracy (29.09\% mean PMAE) while lowering 19-corruption mean PMAE from 51.69\% (A0) to 49.83\% and improving $R^2$ across all six corruption families (0.4022 to 0.4428; Wilcoxon $p = 0.031$). All experiments reflect a single dish-level split and random seed (42), and all source code, verification pipelines, and multi-seed replication scripts are publicly available at \url{https://github.com/hassanmalik234/nutrition5k-corruption-robustness}.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Deep Learning, Convolutional Neural Networks (CNNs), Nutritional Estimation, Percentage MAE, Image Corruption Robustness, Multi-Output Regression, Food Image Analysis.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Accurate nutritional estimation from food photographs has become an active computer vision problem because manual dietary logging is time-consuming and prone to recall and portion-estimation errors~\cite{b1}. Large-scale food benchmarks such as Nutrition5k~\cite{b1} demonstrated that deep neural networks can predict dish mass, calories, and macronutrients from overhead images with accuracy rivaling or exceeding human raters. Subsequent approaches refined detection-based nutrient lookup (DeepFood~\cite{b2}), introduced monocular depth estimation and cross-modal fusion (DPF-Nutrition~\cite{b3}), and benchmarked modern ResNet, InceptionV3, and Vision Transformer architectures alongside ingredient-mass curation (Bianco et al.~\cite{b4}).
+
+Despite strong clean-image accuracy, existing food nutrition systems are developed and evaluated almost exclusively on curated photographs captured under controlled cafeteria lighting and focus~\cite{b1}--\cite{b4}. In practical mobile deployment, user-captured meal photos routinely suffer from defocus or motion blur, low-light sensor noise, exposure shifts, low contrast, messaging-app JPEG compression, and spatial resolution loss. In image classification, Hendrycks and Dietterich~\cite{b5} established via ImageNet-C that clean-set accuracy gains do not automatically confer robustness to non-adversarial corruptions. However, whether this fragility extends to continuous multi-output nutritional regression---and how different corruption-aware augmentation designs trade clean accuracy for corruption tolerance---remains insufficiently quantified.
+
+To resolve this gap without confounding architectural changes, we evaluate a fixed EfficientNetB0 + Artificial Neural Network (ANN) regression pipeline (Fig.~\ref{fig:arch}) on a verified 3,490-dish overhead-RGB subset of Nutrition5k under 19 controlled corruptions spanning six families. Because nutritional targets span incompatible physical units (grams vs.\ kilocalories), we formalize evaluation using scale-free Percentage MAE (PMAE), enabling unit-consistent aggregation and direct comparison with Nutrition5k~\cite{b1}, DPF-Nutrition~\cite{b3}, and Bianco et al.~\cite{b4}. Specifically, this study addresses four core questions:
+\begin{itemize}
+    \item[(RQ1)] Which real-world image degradations most severely impair continuous portion and macronutrient regression?
+    \item[(RQ2)] How does a mutually-exclusive single-branch stochastic corruption-aware regime (\texttt{tf.case}) affect clean vs.\ corrupted accuracy?
+    \item[(RQ3)] Why does a unified compositional augmentation-strength policy (A3 Strong) outperform the initial corruption-aware run, even on unseen blur and downscaling?
+    \item[(RQ4)] How statistically consistent are the observed gains across families and targets under a single random seed?
+\end{itemize}
+Our main contributions are threefold: (i)~a reproducible, leak-free dish-level corruption stress test spanning six image-quality families; (ii)~a direct mechanistic and statistical comparison between mutually-exclusive corruption sampling and compositional geometric-photometric-noise training; and (iii)~a fully transparent PMAE and non-parametric statistical evaluation establishing A3 Strong as the recommended final deployment model, accompanied by public replication code.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.86\columnwidth]{figures/fig1_architecture.png}
+\caption{Shared EfficientNetB0 + ANN multi-output nutritional regression architecture (4,378,792 parameters total: 4,049,571 backbone + 329,221 dense head). Identical network topology is held fixed across A0, Phase-3 Robust, and A1--A3.}
+\label{fig:arch}
+\end{figure}
+
+\section{Related Work}
+\subsection{Vision-Based Nutritional Estimation}
+Early automated dietary pipelines relied on categorical food recognition datasets such as Food-101~\cite{b15} coupled with fixed portion tables; for instance, Jiang et al.~\cite{b2} combined Faster R-CNN proposals and VGG16~\cite{b20} recognition assuming a static 400~g serving size, limiting sensitivity to true portion volume. Thames et al.~\cite{b1} shifted the paradigm with Nutrition5k, providing real-world overhead RGB-D cafeteria dishes with weighed ingredient annotations and showing that an InceptionV2~\cite{b17} multi-task CNN directly regressing calories, mass, fat, carbohydrate, and protein achieved 26.1\% caloric PMAE and 28.1\% overall 5-target PMAE (and 29.1\% reported across core tasks). Han et al.~\cite{b3} narrowed the 2D-to-3D gap with DPF-Nutrition, fusing ResNet101~\cite{b16} RGB features with predicted depth maps via cross-modal attention to reduce clean mean PMAE to 17.8\%. More recently, Bianco et al.~\cite{b4} benchmarked ResNet50, ResNet101, InceptionV3, and ViT-B/16~\cite{b18} on Nutrition5k, lowering median MAPE by 6.2\%--40.2\% over InceptionV3 and demonstrating that ingredient-mass annotation curation yields 6\%--42\% gains while identifying framing and image quality as persistent failure factors.
+
+\subsection{Common Corruption Robustness and Data Augmentation}
+Hendrycks and Dietterich~\cite{b5} formalized non-adversarial corruption robustness across blur, noise, weather, and digital artifacts on ImageNet~\cite{b21}, inspiring lightweight compound-scaled backbones such as EfficientNet~\cite{b6} built atop classic CNN design principles~\cite{b19} alongside modern training techniques such as Dropout~\cite{b9}, Adam optimization~\cite{b10}, and Batch Normalization~\cite{b11}. General-purpose augmentation strategies---including Cutout~\cite{b22}, mixup~\cite{b12}, AutoAugment~\cite{b13}, RandAugment~\cite{b14}, and AugMix~\cite{b7}, surveyed broadly in~\cite{b8}---improve clean generalization or classification calibration, yet their behavior in continuous multi-output nutritional regression under severe quality degradation remains largely unexamined. Table~\ref{tab:lit} synthesizes the core food-nutrition and corruption-robustness studies directly shaping this investigation.
+
+\begin{table*}[t]
+\centering
+\caption{Comparative Synthesis of Core Food Nutrition Estimation and Corruption Robustness Studies}
+\label{tab:lit}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{L{2.2cm}L{2.4cm}L{2.5cm}L{2.4cm}L{1.8cm}Y}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Study \& Year} & \textbf{Task / Dataset} & \textbf{Backbone \& Strategy} & \textbf{Clean Performance Metric} & \textbf{Corruption Stress Test?} & \textbf{Primary Distinction vs.\ Present Work} \\
+\midrule
+Thames et al.~\cite{b1}, 2021 (Nutrition5k) & Direct 5-target regression; Nutrition5k (5k dishes) & InceptionV2 multi-task RGB \& RGB-D & 2D Direct PMAE: 26.1\% cal, 18.8\% mass, 28.1\% mean & No (clean capture only) & Introduces dataset \& PMAE benchmark; omits image-quality stress tests. \\
+\rowcolor{zebrabg}
+Jiang et al.~\cite{b2}, 2020 (DeepFood) & Detection + fixed-serving lookup; UEC / Food-101 & Faster R-CNN + VGG16~\cite{b20} (400~g assumption) & Detection mAP 17\%--26\% (no continuous mass) & No (clean images) & Assumes fixed portion size; cannot regress continuous dish mass. \\
+Han et al.~\cite{b3}, 2023 (DPF-Nutrition) & RGB + depth-prediction regression; Nutrition5k & ResNet101 + DPT depth + cross-modal fusion & Clean PMAE: 14.7\% cal, 10.6\% mass, 17.8\% mean & No (clean images) & Demonstrates monocular depth value; requires heavier multi-branch architecture. \\
+\rowcolor{zebrabg}
+Bianco et al.~\cite{b4}, 2025 (Nutrients) & Algorithm \& curation benchmark; Nutrition5k & ResNet50/101, IncV3, ViT-B/16 + data curation & 6.2\%--40.2\% median MAPE cut vs.\ IncV3 baseline & No (notes quality informally) & Optimizes clean accuracy \& curation; does not evaluate synthetic corruptions. \\
+Hendrycks \& Dietterich~\cite{b5}, 2019 & Image classification robustness; ImageNet-C/P & AlexNet--ResNeXt across 15 corruptions & Clean Top-1 vs.\ mean Corruption Error (mCE) & Yes (15 corruptions, 5 levels) & Establishes common-corruption taxonomy for classification, not regression. \\
+\rowcolor{zebrabg}
+Hendrycks et al.~\cite{b7}, 2020 (AugMix) & Robustness \& uncertainty; CIFAR/ImageNet-C & Stochastic mixed augmentation chains + JSD loss & Lower mCE \& calibration error on ImageNet-C & Yes (classification) & Shows compositional augmentation aids classification; untested for nutrient MAE. \\
+Tan \& Le~\cite{b6}, 2019 (EfficientNet) & Compound-scaled image feature extraction & EfficientNet-B0 to B7 architectures & High accuracy-to-FLOPs Pareto efficiency & No & Provides compact 4.05M-param backbone used fixed across all experiments. \\
+\rowcolor{bestbg}
+\textbf{Present Study (2026)} & \textbf{5-target regression; 3,490 Nutrition5k RGB dishes} & \textbf{Fixed EfficientNetB0 + ANN; \texttt{tf.case} vs.\ A1--A3} & \textbf{A3 Clean PMAE: 17.83\% mass, 29.09\% mean} & \textbf{Yes (19 conditions, 6 families)} & \textbf{First systematic PMAE + statistical evaluation of compositional vs.\ \texttt{tf.case} robustness.} \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\raggedright\footnotesize\textit{Note: Consolidates core food-nutrition and robustness works; standard architectural and optimization building blocks~\cite{b8}--\cite{b24} are cited directly in text.}
+\end{table*}
+
+\section{Dataset and Corruption Benchmark}
+\subsection{Verified Nutrition5k Overhead-RGB Subset \& Leakage-Free Split}
+Starting from the 5,006 dishes in Nutrition5k metadata~\cite{b1}, direct storage verification identified 3,490 dishes possessing an intact, decodable overhead RGB image (\texttt{rgb.png}) paired with complete continuous ground-truth labels for total mass~(g), calories~(kcal), protein~(g), fat~(g), and carbohydrate~(g). Note that this verified overhead-RGB subset ($n = 3,490$) and split differ slightly from the official RGB/RGB-D split used in~\cite{b1,b3,b4}, which is explicitly accounted for in Section~\ref{sec:litcomp}. To prevent any data leakage between clean and synthetically corrupted views of the same dish, partitioning was executed at the dish level prior to any image transformation using fixed seed~42: 2,443 training dishes (70.00\%), 523 validation dishes (14.99\%), and 524 held-out test dishes (15.01\%), with zero pairwise dish-ID overlap.
+
+All images were decoded in RGB and resized to $224 \times 224 \times 3$ pixels on the $[0, 255]$ \texttt{float32} range expected by TensorFlow EfficientNetB0's embedded preprocessing layer. Because target magnitudes differ by more than an order of magnitude (fat mean 11.83~g vs.\ calorie mean 239.05~kcal), each target $k$ was z-score normalized using statistics computed strictly from the 2,443 training dishes to prevent high-magnitude outputs from dominating the multi-output MSE loss:
+\begin{equation}
+z_k = \frac{y_k - \mu_{k,\text{train}}}{\sigma_{k,\text{train}}}.
+\label{eq:zscore}
+\end{equation}
+Predictions were mapped back to physical units via $\hat{y}_k = \hat{z}_k \cdot \sigma_{k,\text{train}} + \mu_{k,\text{train}}$ prior to all evaluation metrics. Table~\ref{tab:dataset} details the exact split distributions alongside the training normalization statistics and held-out test-set target means used to compute PMAE. Fig.~\ref{fig:dish} illustrates a representative held-out test dish (\texttt{dish\_1562875273}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\columnwidth]{figures/fig2_representative_dish.png}
+\caption{Representative held-out Nutrition5k test sample (\texttt{dish\_1562875273}): mass 306~g, energy 495.91~kcal, protein 44.83~g, fat 17.11~g, and carbohydrate 39.24~g.}
+\label{fig:dish}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{Verified Nutrition5k Overhead-RGB Subset Partitions and Target Distributions (Train Seed = 42, Test $n = 524$)}
+\label{tab:dataset}
+\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{lcrrrY}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Target} & \textbf{Unit} & \textbf{Train Mean ($\mu_{\text{train}}$)} & \textbf{Train Std ($\sigma_{\text{train}}$)} & \textbf{Held-Out Test Mean ($\bar{y}_{\text{test}}$)} & \textbf{Split Role} \\
+\midrule
+Mass & g & 213.93 & 163.22 & 201.97 & Train (2,443) / Val (523) / Test (524) \\
+\rowcolor{zebrabg}
+Calories & kcal & 239.05 & 223.24 & 234.51 & 70.00\% / 14.99\% / 15.01\% \\
+Protein & g & 17.27 & 20.68 & 15.41 & Strict zero dish-ID overlap \\
+\rowcolor{zebrabg}
+Fat & g & 11.83 & 13.10 & 11.99 & Validation always kept clean \\
+Carbohydrate & g & 17.99 & 23.14 & 18.62 & PMAE denominator = Test Mean ($\bar{y}_{\text{test}}$) \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{19-Condition Real-World Image Corruption Benchmark}
+Adapted from the common-corruption testing methodology of~\cite{b5}, every trained model was evaluated on identical held-out dish IDs under clean inputs plus 19 deterministic corruptions spanning six families (Table~\ref{tab:corruptions}). Test corruptions were generated on $224 \times 224$ RGB PIL images using fixed seed~42 for additive Gaussian noise, while ground-truth labels remained unchanged. Fig.~\ref{fig:corr} visually contrasts the severe corruption levels on the same test dish.
+
+\begin{table}[t]
+\centering
+\caption{Controlled 19-Condition Image Quality Benchmark Across Six Families}
+\label{tab:corruptions}
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\columnwidth}{L{2.0cm}L{2.7cm}Y}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Corruption Family} & \textbf{Test Parameter Levels ($n = 19$)} & \textbf{Operational Rationale} \\
+\midrule
+Gaussian Blur & radius $\in \{1.0, 3.0, 5.0\}$ & Camera defocus \& motion blur \\
+\rowcolor{zebrabg}
+Gaussian Noise & $\sigma \in \{0.04, 0.12, 0.20\}$ on $[0,1]$ & Low-light sensor shot/read noise \\
+Brightness & factor $\in \{0.50, 0.75, 1.25, 1.50\}$ & Under/over-exposure lighting shifts \\
+\rowcolor{zebrabg}
+Contrast & factor $\in \{0.75, 0.50, 0.25\}$ & Haze, glare, dynamic-range compression \\
+JPEG Compression & quality $Q \in \{75, 40, 10\}$ & Social/messaging re-encoding artifacts \\
+\rowcolor{zebrabg}
+Spatial Resolution & $s \in \{112, 56, 28\} \to 224$ bilinear & Thumbnail/bandwidth downsampling \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig3_representative_corruptions.png}
+\caption{Representative severe corruptions applied to held-out \texttt{dish\_1562875273}: (a)~Clean, (b)~Gaussian Blur Severe (radius~5), (c)~Gaussian Noise Severe ($\sigma = 0.20$), (d)~JPEG Q10, and (e)~Resolution $28 \times 28$ upsampled back to $224 \times 224$. Ground-truth nutrient labels remain fixed.}
+\label{fig:corr}
+\end{figure*}
+
+\section{Methodology}
+\subsection{Fixed Architecture and Two-Stage Baseline Training (A0)}
+All experiments isolate the effect of training-time data augmentation by holding the network architecture identical (Fig.~\ref{fig:arch}). An ImageNet-pretrained EfficientNetB0 feature extractor~\cite{b6,b21} (4,049,571 parameters) feeds a Global Average Pooling layer (1,280-D embedding) and a shared ANN regression head comprising \texttt{Dense(256, ReLU)}, \texttt{Dropout(0.30)}~\cite{b9}, and a 5-unit linear output layer (329,221 head parameters; 4,378,792 total parameters). Internal backbone Batch Normalization layers~\cite{b11} remain frozen during fine-tuning to preserve feature statistics under batch size~32.
+
+Baseline training proceeds in two clean-image stages using Adam~\cite{b10} and standardized MSE loss (Table~\ref{tab:hparams}): Phase~1 freezes the backbone for 30 epochs ($\text{lr} = 1\times 10^{-3}$, reaching best validation MSE 0.182659 at epoch~29); Phase~2 unfreezes the top 40 backbone layers for clean fine-tuning ($\text{lr} = 1\times 10^{-5}$, early stopping after 6 epochs, restoring epoch-1 weights with validation MSE 0.181262 and MAE 0.273935). This Phase-2 checkpoint serves both as the Clean Baseline (A0) and as the identical starting weight initialization for Phase-3 Robust training and all Phase-4 ablation variants (A1--A3), as depicted in Fig.~\ref{fig:method}.
+
+\begin{table}[t]
+\centering
+\caption{Executed Training Hyperparameters Across Experimental Phases}
+\label{tab:hparams}
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\columnwidth}{L{1.8cm}L{1.4cm}L{1.4cm}Y}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Hyperparameter} & \textbf{Phase 1 (Head)} & \textbf{Phase 2 (A0)} & \textbf{Phase 3 \& Phase 4 (Robust / A1--A3)} \\
+\midrule
+Initialization & ImageNet + Xavier & Best Phase 1 & Best Phase 2 (A0) \\
+\rowcolor{zebrabg}
+Backbone state & Frozen & Top 40 unfrozen\textsuperscript{*} & Top 40 unfrozen\textsuperscript{*} \\
+Optimizer / Loss & Adam / Std.\ MSE & Adam / Std.\ MSE & Adam / Std.\ MSE \\
+\rowcolor{zebrabg}
+Initial LR & $1 \times 10^{-3}$ & $1 \times 10^{-5}$ & $5 \times 10^{-6}$ \\
+LR scheduler & Plateau $\times 0.5$ ($p=3$) & Plateau $\times 0.5$ ($p=2$) & Plateau $\times 0.5$ ($p=2$, min $10^{-7}$) \\
+\rowcolor{zebrabg}
+Max ep.\ / Stop & 30 / patience 6 & 20 / patience 6 & 30 (Ph.~3) or 20 (Ph.~4) / $p=6$ \\
+Best / Stopped & 29 / 30 & 1 / 6 & Ph.3: 2/8 $|$ A1: 1/7 $|$ A2: 1/7 $|$ A3: 2/8 \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\raggedright\footnotesize\textit{\textsuperscript{*}BatchNormalization layers kept frozen during fine-tuning; validation partition always kept clean.}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig4_methodology.png}
+\caption{End-to-end experimental workflow showing dish-level splitting prior to corruption synthesis, the common Phase-2 Baseline (A0) initialization, the two augmentation-design paradigms (Phase-3 mutually-exclusive \texttt{tf.case} vs.\ Phase-4 compositional A1--A3), and unified PMAE plus non-parametric statistical evaluation.}
+\label{fig:method}
+\end{figure*}
+
+\subsection{Detailed Specification of Corruption-Aware and Ablation Regimes}
+A central methodological contribution of this study is the exact side-by-side specification of both training augmentation pipelines, establishing full operational transparency on corruption choice, strength, probability, and train--test overlap. As summarized in Table~\ref{tab:aug}, Phase~3 and Phase~4 implement fundamentally different augmentation designs even though both start from the same A0 checkpoint and use identical optimizer and early-stopping schedules:
+
+\subsubsection{Phase-3 Corruption-Aware Training (\texttt{tf.case})}
+Each training image is routed through a single mutually-exclusive branch via \texttt{tf.case}: with probability 0.30 the image remains unaltered (clean identity); with 0.20 it undergoes area downscaling to a size sampled uniformly from $\{56, 72, 96, 112, 144\}$ followed by bilinear upsampling to $224 \times 224$; with 0.20 it undergoes separable $7 \times 7$ Gaussian blur with $\sigma \sim U(0.5, 1.8)$; with 0.10 it receives zero-mean Gaussian noise $\sigma \sim U(3.0, 15.0)$ on $[0, 255]$ (equivalent to $0.012$--$0.059$ on $[0, 1]$); with 0.10 it undergoes multiplicative brightness scaling $\sim U(0.70, 1.30)$; and with 0.10 it undergoes contrast adjustment $\sim U(0.60, 1.40)$. No geometric transformations (flip/rotation/zoom) and no JPEG compression are applied, and multiple corruptions never co-occur on the same training image.
+
+\subsubsection{Phase-4 Compositional Ablation Policies (A1, A2, A3)}
+Unlike Phase~3, A1--A3 apply a deterministic sequence of transformations to 100\% of training images in every batch, combining spatial invariance (horizontal flip, random rotation, random zoom) with photometric variation (random contrast) and---for A2 and A3---always-on additive Gaussian noise. Specifically, A1 Light applies flip, rotation $\pm 0.03$ ($\pm 10.8^\circ$), zoom $\pm 0.05$, and contrast $0.10$ (no noise). A2 Moderate increases these to rotation $\pm 0.06$, zoom $\pm 0.10$, contrast $0.20$, plus Gaussian noise $\sigma = 7.65$ ($0.03$ on $[0, 1]$). A3 Strong uses rotation $\pm 0.10$ ($\pm 36^\circ$), zoom $\pm 0.20$, contrast $0.35$, plus strong Gaussian noise $\sigma = 17.85$ ($0.07$ on $[0, 1]$). Crucially, Gaussian blur, resolution downscaling, brightness scaling, and JPEG compression are 100\% unseen during A3 training---making any Phase-4 gain on those four families strictly out-of-distribution generalization.
+
+\begin{table*}[t]
+\centering
+\caption{Exact Training Augmentation Policies, Parameter Ranges, Probabilities, and Train--Test Corruption Overlap}
+\label{tab:aug}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{L{1.8cm}L{2.0cm}L{1.9cm}L{2.0cm}L{2.2cm}L{2.3cm}Y}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Model Variant} & \textbf{Structure} & \textbf{Geometric Ops} & \textbf{Blur / Resolution} & \textbf{Gaussian Noise (on $[0,255]$)} & \textbf{Bright / Contrast / JPEG} & \textbf{Overlap with 19 Test Conditions} \\
+\midrule
+A0 Baseline & Clean only & None & None & None & None & 0/6 families seen (strict clean ref.) \\
+\rowcolor{zebrabg}
+Phase-3 Robust & Mutually-exclusive \texttt{tf.case} (1 op max; 30\% clean) & None (0\%) & Res $\in \{56..144\}$ (20\%); Blur $\sigma \in [0.5, 1.8]$ (20\%) & 10\% chance: $\sigma \sim U(3.0, 15.0)$ ($[0.012, 0.059]$ norm.) & Bright $[0.70, 1.30]$ (10\%); Contrast $[0.60, 1.40]$ (10\%); JPEG 0\% & Partial in-family overlap on Blur (mild), Noise (mild only), Bright, Contrast, Res (112, 56); misses severe blur/noise/res-28 \& all JPEG. \\
+A1 Light & 100\% sequential & Flip(H), Rot $\pm 3\%$, Zoom $\pm 5\%$ & None (0\%) & None (0\%) & Contrast 0.10; Bright 0\%; JPEG 0\% & Contrast only; 5/6 families unseen. \\
+\rowcolor{zebrabg}
+A2 Moderate & 100\% sequential & Flip(H), Rot $\pm 6\%$, Zoom $\pm 10\%$ & None (0\%) & Always-on (100\%): $\sigma = 7.65$ (0.03 norm.) & Contrast 0.20; Bright 0\%; JPEG 0\% & Noise (mild range) + Contrast; Blur, Res, Bright, JPEG 100\% unseen. \\
+\rowcolor{bestbg}
+\textbf{A3 Strong (Recommended)} & \textbf{100\% sequential} & \textbf{Flip(H), Rot $\pm 10\%$, Zoom $\pm 20\%$} & \textbf{None (0\%)} & \textbf{Always-on (100\%): $\sigma = 17.85$ (0.07 norm.)} & \textbf{Contrast 0.35; Bright 0\%; JPEG 0\%} & \textbf{Noise (covers mild--mod.\ transition) + Contrast; Blur, Res, Bright, JPEG 100\% unseen.} \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Scale-Free Metrics and Statistical Evaluation Protocol}
+Following standard regression methodology~\cite{b23,b24}, MAE, RMSE, and $R^2$ are computed independently for each target $k \in \{\text{mass}, \text{calories}, \text{protein}, \text{fat}, \text{carbohydrate}\}$ on the $N = 524$ held-out dishes. To resolve the unit-incompatibility of averaging grams with kilocalories and to enable direct comparison against Nutrition5k~\cite{b1} and DPF-Nutrition~\cite{b3}, we adopt Percentage MAE (PMAE), normalizing each target's MAE by its held-out test-set mean $\bar{y}_{k,\text{test}}$:
+\begin{equation}
+\text{MAE}_k = \frac{1}{N}\sum_{i=1}^{N}|y_{i,k} - \hat{y}_{i,k}|, \qquad \text{PMAE}_k = \frac{\text{MAE}_k}{\bar{y}_{k,\text{test}}} \times 100\%,
+\label{eq:pmae}
+\end{equation}
+\begin{equation}
+\overline{\text{PMAE}} = \frac{1}{5}\sum_{k=1}^{5}\text{PMAE}_k,
+\label{eq:meanpmae}
+\end{equation}
+\begin{equation}
+\text{RMSE}_k = \sqrt{\frac{1}{N}\sum_{i=1}^{N}(y_{i,k} - \hat{y}_{i,k})^2}, \qquad R_k^2 = 1 - \frac{\sum_{i=1}^{N}(y_{i,k} - \hat{y}_{i,k})^2}{\sum_{i=1}^{N}(y_{i,k} - \bar{y}_{k,\text{test}})^2}.
+\label{eq:rmser2}
+\end{equation}
+Relative corruption degradation vs.\ clean performance and relative improvement over baseline are evaluated as dimensionless percentages:
+\begin{equation}
+D_{\text{rel}}(\%) = \frac{E_{\text{corr}} - E_{\text{clean}}}{E_{\text{clean}}} \times 100, \qquad \text{Imp}(\%) = \frac{\text{MAE}_{\text{base}} - \text{MAE}_{\text{aug}}}{\text{MAE}_{\text{base}}} \times 100.
+\label{eq:reldiff}
+\end{equation}
+Statistical significance is assessed through three complementary non-parametric tests: (i)~a 10,000-resample paired bootstrap on clean dish-level absolute error differences:
+\begin{equation}
+\Delta_{\text{MAE}} = \text{MAE}_{\text{baseline}} - \text{MAE}_{\text{robust}},
+\label{eq:bootstrap}
+\end{equation}
+yielding percentile 95\% confidence intervals; (ii)~an exact two-sided binomial sign test over the 95 condition--target pairs in Phase~3; and (iii)~exact paired Wilcoxon signed-rank and sign tests across the 6 corruption families (and 5 nutritional targets) in Phase~4. Finally, note a minor pipeline distinction verified in the codebase: Phase~3 evaluated cached tensors via an in-memory NumPy/PIL dispatcher whereas Phase~4 re-decoded JPEG/PNG images through PIL in a single unified benchmark across A0--A3; therefore, every model is always compared strictly against its own matched A0 baseline evaluated under the identical decoding pipeline.
+
+\section{Experimental Results and Analysis}
+\subsection{Clean-Test Performance and Paired Bootstrap Across All Five Models}
+Fig.~\ref{fig:p1} traces Phase-1 training convergence, confirming smooth optimization without divergence. Table~\ref{tab:clean} presents complete clean test performance (MAE, RMSE, $R^2$, and PMAE) across all five evaluated models on the 524 held-out dishes. The Clean Baseline (A0) attains $R^2$ values between 0.756 (protein) and 0.881 (mass) with a 29.00\% mean PMAE. Phase-3 Robust training slightly degrades clean accuracy (mean PMAE 29.71\%), particularly on mass (36.24~g to 38.54~g, $+1.14$~pp PMAE) and protein (5.68~g to 5.91~g, $+1.54$~pp PMAE). Paired 10,000-resample bootstrap testing (Table~\ref{tab:boot}) confirms these clean mass and protein penalties are statistically clear (95\% CIs exclude zero: $[-3.377, -1.182]$~g and $[-0.353, -0.125]$~g), whereas calories, fat, and carbohydrate differences span zero. By contrast, Table~\ref{tab:clean} reveals that Phase-4 A3 Strong avoids Phase~3's clean-accuracy degradation: A3 achieves the lowest clean mass MAE (36.00~g, 17.83\% PMAE) and lowest clean carbohydrate MAE (5.57~g, 29.92\% PMAE), yielding a 29.09\% overall mean PMAE---within 0.09 percentage points of the unaugmented A0 baseline.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig5_training_curves.png}
+\caption{Baseline Phase-1 frozen-backbone optimization trajectories in standardized target space: (a)~training vs.\ validation MSE loss and (b)~training vs.\ validation MAE across 30 epochs (lowest validation MSE = 0.182659 at epoch~29).}
+\label{fig:p1}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{Clean Held-Out Test Performance ($n = 524$ Dishes) Across All Five Evaluated Models in Physical Units and Scale-Free PMAE (\%)}
+\label{tab:clean}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{L{2.5cm}cccccc>{\centering\arraybackslash}X}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Model Variant} & \textbf{Mass} & \textbf{Calories} & \textbf{Protein} & \textbf{Fat} & \textbf{Carbohydrate} & \textbf{Clean Mean} & \textbf{Clean} \\
+\rowcolor{hdrbg}
+ & \textbf{MAE (g) / PMAE} & \textbf{MAE (kcal) / PMAE} & \textbf{MAE (g) / PMAE} & \textbf{MAE (g) / PMAE} & \textbf{MAE (g) / PMAE} & \textbf{PMAE (\%)} & \textbf{Mean $R^2$} \\
+\midrule
+A0 Clean Baseline & 36.24 / 17.95\% & 57.68 / 24.59\% & 5.68 / 36.83\% & 4.27 / 35.62\% & 5.59 / 30.02\% & 29.00\% & 0.8057 \\
+\rowcolor{zebrabg}
+Phase-3 Robust (\texttt{tf.case}) & 38.54 / 19.08\% & 58.90 / 25.12\% & 5.91 / 38.37\% & 4.27 / 35.62\% & 5.65 / 30.36\% & 29.71\% & 0.8022 \\
+A1 Light Ablation & 36.81 / 18.23\% & 58.66 / 25.01\% & 5.86 / 38.02\% & 4.32 / 36.06\% & 5.60 / 30.06\% & 29.48\% & 0.8007 \\
+\rowcolor{zebrabg}
+A2 Moderate Ablation & 36.13 / 17.89\% & 58.02 / 24.74\% & 5.76 / 37.38\% & 4.28 / 35.66\% & 5.57 / 29.89\% & 29.11\% & 0.8023 \\
+\rowcolor{bestbg}
+\textbf{A3 Strong (Recommended)} & \textbf{36.00 / 17.83\%} & \textbf{58.49 / 24.94\%} & \textbf{5.71 / 37.04\%} & \textbf{4.28 / 35.72\%} & \textbf{5.57 / 29.92\%} & \textbf{29.09\%} & \textbf{0.8043} \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\raggedright\footnotesize\textit{Clean RMSE values --- A0: $[50.20, 84.60, 8.46, 6.53, 8.23]$; Phase-3 Robust: $[52.94, 84.71, 8.75, 6.44, 8.10]$; A3 Strong: $[50.46, 84.95, 8.54, 6.48, 8.27]$.}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Paired Bootstrap Analysis of Clean-Test MAE Change (Baseline Minus Phase-3 Robust, 10,000 Resamples, 95\% CI)}
+\label{tab:boot}
+\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{lrrrccY}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Target} & \textbf{A0 Clean MAE} & \textbf{Phase-3 Robust MAE} & \textbf{$\Delta_{\text{MAE}}$ (Base $-$ Rob)} & \textbf{95\% Bootstrap CI (Units)} & \textbf{$\Delta$PMAE (pp)} & \textbf{Statistical Interpretation} \\
+\midrule
+Mass (g) & 36.244 & 38.544 & $-2.300$ & $[-3.377, -1.182]$ & $-1.14$~pp & Robust significantly worse \\
+\rowcolor{zebrabg}
+Calories (kcal) & 57.677 & 58.903 & $-1.226$ & $[-2.452, +0.032]$ & $-0.52$~pp & No clear difference \\
+Protein (g) & 5.677 & 5.915 & $-0.237$ & $[-0.353, -0.125]$ & $-1.54$~pp & Robust significantly worse \\
+\rowcolor{zebrabg}
+Fat (g) & 4.271 & 4.271 & $+0.0005$ & $[-0.062, +0.062]$ & $0.00$~pp & No clear difference \\
+Carbohydrate (g) & 5.590 & 5.653 & $-0.063$ & $[-0.192, +0.067]$ & $-0.34$~pp & No clear difference \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\raggedright\footnotesize\textit{Negative $\Delta_{\text{MAE}}$ and $\Delta$PMAE indicate higher clean error for Phase-3 Robust relative to A0 Clean Baseline.}
+\end{table*}
+
+\subsection{Baseline Vulnerability and Mechanistic Failure Analysis}
+Figs.~\ref{fig:deg} and~\ref{fig:heat} reveal a striking mechanistic hierarchy in clean-model fragility across the six corruption families. Spatial-frequency-destroying corruptions---Resolution $28 \times 28$ ($+282.9\%$ average MAE increase) and Severe Gaussian Blur radius~5 ($+271.9\%$)---trigger catastrophic accuracy collapse, inflating calorie MAE by $+376.56\%$ and $+359.39\%$ and driving blur family $R^2$ negative ($-0.2490$ in Phase~4). High-frequency pixel perturbations and contrast loss produce moderate-to-high degradation (Gaussian Noise Severe $+75.8\%$, JPEG Q10 $+67.3\%$, Contrast~0.25 $+55.5\%$), whereas multiplicative brightness shifts (0.50 and 1.50) increase error by only 9.8\% and 10.2\%.
+
+Mechanistically, convolutional representations for nutritional regression depend heavily on fine-scale food textures (e.g., meat grain, glossy oil/fat sheen, leafy boundaries) and sharp ingredient silhouettes to infer portion area and macronutrient density. Aggressive low-pass filtering (blur/downsampling) erases high-frequency texture cues and blurs plate-boundary edges simultaneously, while EfficientNetB0's early depthwise-separable layers retain substantial invariance to uniform global luminance scaling because normalized feature activations partially factor out global illumination gain. Notably, across targets, fat and calories suffer the largest relative surge under severe blur ($+341.7\%$ and $+359.4\%$) because visual cues distinguishing fat-rich sauces and meats from leaner components vanish first under smoothing.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\columnwidth]{figures/fig6_baseline_degradation.png}
+\caption{Average five-target baseline MAE increase (\%) under representative severe image corruptions relative to clean test performance.}
+\label{fig:deg}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig7_baseline_heatmap.png}
+\caption{Per-target baseline MAE relative degradation (\%) across severe conditions. Spatial-frequency loss (Resolution~28 and Blur Severe) disproportionately harms calories, fat, and mass.}
+\label{fig:heat}
+\end{figure*}
+
+\subsection{Phase-3 Corruption-Aware Training (\texttt{tf.case}) Results}
+To avoid combining incompatible physical units (grams and kilocalories) across targets, Table~\ref{tab:p3fam} reports dimensionless relative MAE improvement (\%) and $\Delta R^2$ per family alongside per-target PMAE (\%) in Table~\ref{tab:p3targ}. As shown in Table~\ref{tab:p3fam} and Fig.~\ref{fig:p3}, Phase-3 Robust training yielded highly selective, mixed effects: Resolution improved by $+8.75\%$ ($\Delta R^2 = +0.1632$), JPEG by $+4.80\%$ ($+0.0277$), and Contrast by $+3.03\%$ ($+0.0316$), while Brightness was neutral ($-0.28\%$). Conversely, Gaussian Blur averaged $-4.06\%$ despite a positive median ($+3.49\%$) because mild-blur gains were outweighed by severe-blur instability, and Gaussian Noise suffered a severe $-17.10\%$ regression ($\Delta R^2 = -0.1260$). Across all 95 condition--target pairs, 49 improved and 46 worsened---an outcome indistinguishable from a fair coin toss under an exact two-sided binomial sign test ($p = 0.8376$), yielding only a 0.59~pp reduction in 19-corruption mean PMAE (46.72\% to 46.13\%, Table~\ref{tab:p3targ}).
+
+\begin{table*}[t]
+\centering
+\caption{Phase-3 Family-Level Effect of Corruption-Aware Training (\texttt{tf.case}) Using Scale-Free Metrics (No Unit-Mixed Averages)}
+\label{tab:p3fam}
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{L{2.1cm}L{2.7cm}>{\centering\arraybackslash}p{2.0cm}>{\centering\arraybackslash}p{2.0cm}>{\centering\arraybackslash}p{2.0cm}Y}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Corruption Family} & \textbf{Included Conditions ($n=19$)} & \textbf{Mean Rel.\ MAE Change (\%)} & \textbf{Median Rel.\ MAE Change (\%)} & \textbf{Mean $\Delta R^2$ (Rob $-$ Base)} & \textbf{Net Outcome} \\
+\midrule
+Resolution & 112, 56, 28 pixels (3) & $+8.75\%$ & $+8.26\%$ & $+0.1632$ & Consistent gain \\
+\rowcolor{zebrabg}
+JPEG Compression & Q75, Q40, Q10 (3) & $+4.80\%$ & $+5.49\%$ & $+0.0277$ & Unseen gain (via smoothness priors) \\
+Contrast & 0.75, 0.50, 0.25 (3) & $+3.03\%$ & $+1.06\%$ & $+0.0316$ & Moderate gain \\
+\rowcolor{zebrabg}
+Brightness & 0.50, 0.75, 1.25, 1.50 (4) & $-0.28\%$ & $-0.40\%$ & $+0.0025$ & Neutral \\
+Gaussian Blur & radius 1, 3, 5 (3) & $-4.06\%$ & $+3.49\%$ & $-0.0185$ & Mild gain offset by severe drop \\
+\rowcolor{zebrabg}
+Gaussian Noise & $\sigma = 0.04, 0.12, 0.20$ (3) & $-17.10\%$ & $-16.08\%$ & $-0.1260$ & Severe degradation (under-trained) \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\raggedright\footnotesize\textit{Across all 95 condition--target pairs: 49 improved / 46 worsened (exact binomial sign test $p = 0.8376$; mean relative change $-0.78\%$, median $+0.68\%$).}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Phase-3 19-Corruption Mean Performance Per Target in Physical Units and Scale-Free PMAE (\%)}
+\label{tab:p3targ}
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{L{2.5cm}>{\raggedleft\arraybackslash}p{1.7cm}>{\centering\arraybackslash}Y>{\centering\arraybackslash}Y>{\centering\arraybackslash}p{2.1cm}>{\centering\arraybackslash}p{1.4cm}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Target} & \textbf{Test Mean ($\bar{y}_{\text{test}}$)} & \textbf{Baseline 19-Corr.\ MAE / PMAE} & \textbf{Phase-3 Robust 19-Corr.\ MAE / PMAE} & \textbf{Mean Rel.\ Imp.\ (\%)} & \textbf{Mean $\Delta R^2$} \\
+\midrule
+Mass (g) & 201.97~g & 58.13~g / 28.78\% & 59.91~g / 29.66\% & $-3.37\%$ & $-0.0231$ \\
+\rowcolor{zebrabg}
+Calories (kcal) & 234.51~kcal & 101.14~kcal / 43.13\% & 97.54~kcal / 41.59\% & $+1.00\%$ & $+0.0339$ \\
+Protein (g) & 15.41~g & 8.87~g / 57.53\% & 8.86~g / 57.50\% & $-1.75\%$ & $+0.0025$ \\
+\rowcolor{zebrabg}
+Fat (g) & 11.99~g & 7.28~g / 60.75\% & 6.83~g / 56.95\% & $+2.55\%$ & $+0.0889$ \\
+Carbohydrate (g) & 18.62~g & 8.08~g / 43.40\% & 8.37~g / 44.97\% & $-2.34\%$ & $-0.0380$ \\
+\rowcolor{bestbg}
+\textbf{Overall Mean (5 Targets)} & \textbf{Dimensionless} & \textbf{Baseline Mean PMAE: 46.72\%} & \textbf{Robust Mean PMAE: 46.13\%} & \textbf{$-0.78\%$ (49/95 wins)} & \textbf{$+0.0128$} \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig8_phase3_robust_tradeoff.png}
+\caption{Phase-3 Corruption-Aware (\texttt{tf.case}) evaluation: (a)~family-level mean relative MAE improvement and $\Delta R^2$ highlighting Resolution/JPEG/Contrast gains vs.\ the $-17.10\%$ Gaussian Noise penalty, and (b)~scale-free Clean vs.\ 19-Corruption PMAE comparison across all five targets.}
+\label{fig:p3}
+\end{figure*}
+
+\subsection{Phase-4 Compositional Ablation (A0 $\to$ A1 $\to$ A2 $\to$ A3)}
+Table~\ref{tab:abl} and Fig.~\ref{fig:abl} present the unified Phase-4 ablation across all 19 corruptions and all 6 families. Increasing compositional perturbation strength monotonically improves overall robustness: 19-corruption mean PMAE declines monotonically from 51.69\% (A0) to 51.40\% (A1), 51.07\% (A2), and 49.83\% (A3), while overall mean $R^2$ increases from 0.4022 to 0.4428. Relative to A0, A3 Strong lowers corrupted MAE on every single target---3.49\% for mass, 4.48\% for calories, 4.97\% for protein, 3.04\% for fat, and 1.76\% for carbohydrate (Wilcoxon signed-rank $p = 0.0625$ across $n = 5$ targets, the minimum attainable two-sided $p$-value for $n = 5$). Critically, at the family level, A3 outperforms A0 across 6 out of 6 corruption families (exact sign test $p = 0.0312$; paired Wilcoxon $p = 0.0312$), boosting Gaussian Blur $R^2$ from $-0.2490$ to $-0.1122$ ($+0.1368$), Resolution $R^2$ from 0.0039 to 0.0762 ($+0.0723$), and Gaussian Noise $R^2$ from 0.4628 to 0.4844 ($+0.0216$).
+
+\begin{table*}[t]
+\centering
+\caption{Phase-4 Unified Ablation Across 19 Corruptions (MAE / PMAE \%, Per-Family Mean $R^2$, and Non-Parametric Tests)}
+\label{tab:abl}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{L{2.0cm}ccccccc>{\centering\arraybackslash}X}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Model Variant} & \textbf{Mass} & \textbf{Calories} & \textbf{Protein} & \textbf{Fat} & \textbf{Carb.} & \textbf{19-Corr.} & \textbf{Overall} & \textbf{Family $R^2$} \\
+\rowcolor{hdrbg}
+ & \textbf{MAE / PMAE} & \textbf{MAE / PMAE} & \textbf{MAE / PMAE} & \textbf{MAE / PMAE} & \textbf{MAE / PMAE} & \textbf{Mean PMAE} & \textbf{Mean $R^2$} & \textbf{Wins vs A0} \\
+\midrule
+A0 Clean Baseline & 66.79 / 33.07\% & 112.31 / 47.89\% & 9.75 / 63.27\% & 7.90 / 65.84\% & 9.01 / 48.40\% & 51.69\% & 0.4022 & --- (Ref.) \\
+\rowcolor{zebrabg}
+A1 Light & 65.09 / 32.23\% & 111.61 / 47.59\% & 9.68 / 62.79\% & 7.95 / 66.28\% & 8.96 / 48.10\% & 51.40\% & 0.4078 & 4/6 ($p=0.156$) \\
+A2 Moderate & 65.56 / 32.46\% & 110.24 / 47.01\% & 9.61 / 62.33\% & 7.84 / 65.40\% & 8.97 / 48.15\% & 51.07\% & 0.4157 & 6/6 ($p=0.031$) \\
+\rowcolor{bestbg}
+\textbf{A3 Strong (Final)} & \textbf{64.46 / 31.92\%} & \textbf{107.27 / 45.74\%} & \textbf{9.27 / 60.12\%} & \textbf{7.65 / 63.83\%} & \textbf{8.85 / 47.55\%} & \textbf{49.83\%} & \textbf{0.4428} & \textbf{6/6 ($p=0.031$)} \\
+\rowcolor{bestbg}
+\textit{Gain vs.\ A0} & \textit{$+3.49\%$} & \textit{$+4.48\%$} & \textit{$+4.97\%$} & \textit{$+3.04\%$} & \textit{$+1.76\%$} & \textit{$-1.86$~pp} & \textit{$+0.0406$} & \textit{Wilcoxon $p=0.031$} \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\raggedright\footnotesize\textit{Per-family Mean $R^2$ progression (A0 $\to$ A3): Blur ($-0.2490 \to -0.1122$), Noise ($0.4628 \to 0.4844$), Brightness ($0.7608 \to 0.7672$), Contrast ($0.6669 \to 0.6702$), JPEG ($0.6487 \to 0.6630$), Resolution ($0.0039 \to 0.0762$).}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig9_ablation_pareto_and_families.png}
+\caption{Unified Phase-4 ablation analysis: (a)~Clean Mean PMAE vs.\ 19-Corruption Mean PMAE Pareto trajectory placing A3 Strong in the optimal lower-left region, and (b)~Mean $R^2$ progression across all 6 corruption families demonstrating unanimous 6/6 family improvement for A3 over A0 (Wilcoxon $p = 0.031$).}
+\label{fig:abl}
+\end{figure*}
+
+\subsection{Reconciling Phase-3 Robust vs.\ A3 Strong \& Final Model Selection}
+A critical empirical question is why the initial Phase-3 Robust model degraded by 17.10\% under Gaussian noise while A3 Strong improved under noise, clean images, and all six corruption families. Inspection of Table~\ref{tab:aug} exposes three mechanistic causes:
+\begin{enumerate}
+    \item \textit{Augmentation structure \& frequency mismatch:} Phase-3 used a mutually-exclusive \texttt{tf.case} branch that applied Gaussian noise to only 10\% of training images at weak standard deviations ($\sigma = 3$--$15$ on $[0, 255]$, i.e., $0.012$--$0.059$), whereas test conditions reached $\sigma = 0.12$ and $\sigma = 0.20$ ($30.6$ and $51.0$ on $[0, 255]$). Exposing the model 40\% of the time to low-pass blur/downscaling without co-occurring noise or spatial jitter biased intermediate filters toward low-frequency cues that amplified susceptibility to high-frequency Gaussian noise.
+    \item \textit{Geometric regularization:} A3 applied horizontal flipping, $\pm 10\%$ rotation, and $\pm 20\%$ zoom on every batch alongside 0.35 contrast and always-on $\sigma = 17.85$ (0.07) noise, preventing overfitting to exact overhead framing and forcing shape- and structure-preserving representations---explaining why A3 also eliminated the clean mass/protein penalty (clean mass MAE 36.00~g vs.\ 36.24~g for A0 and 38.54~g for Phase-3 Robust).
+    \item \textit{Optimization dynamics:} Both runs stopped early (best epoch~2) under Adam $5\times 10^{-6}$, yet A3's compositional regularization generalized across all four unseen families (Blur, Resolution, Brightness, JPEG).
+\end{enumerate}
+\textbf{Final Model Designation:} Based on these verified results, we explicitly designate \textbf{A3 Strong} as the final recommended deployment model of this study, reserving the Phase-3 \texttt{tf.case} model strictly as an instructive diagnostic contrast illustrating why naive mutually-exclusive blur/downscaling sampling can backfire on out-of-distribution sensor noise.
+
+\subsection{Comparison with Prior Nutrition5k Literature in PMAE}
+\label{sec:litcomp}
+Expressing all errors as clean Percentage MAE allows direct quantitative placement of our EfficientNetB0 models alongside published Nutrition5k baselines (Table~\ref{tab:litcomp}). While comparing cautiously---because our verified 3,490-dish overhead-RGB split differs from the full official Nutrition5k test split used in~\cite{b1,b3,b4} and Bianco et al.~\cite{b4} reported median MAPE reductions rather than PMAE---our 4.38M-parameter monocular RGB models (A0: 29.00\% mean PMAE; A3: 29.09\%) substantially outperform the Nutrition5k mean-prediction baseline (62.1\%) and match or edge out Nutrition5k's 2D Direct InceptionV2 baseline on mass (17.83\% vs.\ 18.8\%), calories (24.94\% vs.\ 26.1\%), and carbohydrate (29.92\% vs.\ 31.9\%). Expectedly, DPF-Nutrition~\cite{b3} achieves lower clean PMAE (17.8\%) by incorporating a heavier ResNet101 backbone plus predicted depth fusion, highlighting monocular depth + A3-style compositional robustness training as a promising future combination.
+
+\begin{table*}[t]
+\centering
+\caption{Quantitative Comparison with Published Nutrition5k Literature Using Scale-Free Clean PMAE (\%)}
+\label{tab:litcomp}
+\scriptsize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{L{2.8cm}L{1.7cm}L{1.8cm}ccccccY}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Study / Method} & \textbf{Input Modality} & \textbf{Split Scope} & \textbf{Mass PMAE} & \textbf{Cal.\ PMAE} & \textbf{Prot.\ PMAE} & \textbf{Fat PMAE} & \textbf{Carb PMAE} & \textbf{Mean PMAE} & \textbf{Corruption Tested?} \\
+\midrule
+Nutrition5k Mean Baseline~\cite{b1} & None (prior) & Official test & 58.5\% & 60.2\% & 62.1\% & 67.6\% & 62.1\% & 62.1\% & No \\
+\rowcolor{zebrabg}
+Nutrition5k 2D Direct (IncV2)~\cite{b1} & Single RGB & Official test & 18.8\% & 26.1\% & 29.5\% & 34.2\% & 31.9\% & 28.1\% & No \\
+DPF-Nutrition (Han et al.)~\cite{b3} & RGB + Pred.\ Depth & Official test & 10.6\% & 14.7\% & 20.2\% & 22.6\% & 20.7\% & 17.8\% & No \\
+\rowcolor{zebrabg}
+Bianco et al.\ (R101 / ViT)~\cite{b4}\textsuperscript{*} & Multi-frame RGB & Curated official & $-6.2\%$\textsuperscript{*} & $-6.4\%$\textsuperscript{*} & $-33.1\%$\textsuperscript{*} & $-12.3\%$\textsuperscript{*} & $-40.2\%$\textsuperscript{*} & N/R\textsuperscript{*} & No \\
+Present Study --- A0 Baseline & Single RGB (4.38M) & 3,490 subset ($n=524$) & 17.95\% & 24.59\% & 36.83\% & 35.62\% & 30.02\% & 29.00\% & Yes (19 cond.) \\
+\rowcolor{bestbg}
+\textbf{Present Study --- A3 Strong (Final)} & \textbf{Single RGB (4.38M)} & \textbf{3,490 subset ($n=524$)} & \textbf{17.83\%} & \textbf{24.94\%} & \textbf{37.04\%} & \textbf{35.72\%} & \textbf{29.92\%} & \textbf{29.09\%} & \textbf{Yes (19 cond.)} \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\raggedright\footnotesize\textit{\textsuperscript{*}Bianco et al.~\cite{b4} reported relative \% reductions in median MAPE against their InceptionV3 benchmark rather than raw mean PMAE; N/R = not reported on same scale. Direct numbers across official vs.\ 3,490-dish overhead-RGB splits are indicative rather than strictly head-to-head.}
+\end{table*}
+
+\section{Discussion, Limitations, and Practical Implications}
+\subsection{Deployment Implications for Dietary Assessment}
+Our results confirm that clean-image benchmarks obscure critical deployment vulnerabilities~\cite{b5}. From a mobile-engineering perspective, preventing focus blur and avoiding extreme thumbnail downsampling (keeping captured resolution $\ge 112$~px and avoiding severe motion blur) yield far greater reliability dividends than tightening ambient lighting consistency, since clean models already tolerate $\pm 50\%$ brightness swings relatively well. Furthermore, the divergence between Phase-3 Robust and A3 Strong demonstrates that compositional geometric + contrast + Gaussian-noise regularization (akin in spirit to compositional policy design in~\cite{b7,b13,b14}) builds broader cross-corruption resilience---improving unseen blur and resolution $R^2$ simultaneously---than mutually-exclusive single-distortion sampling.
+
+\subsection{Single-Seed Uncertainty, Statistical Caution, and Limitations}
+Several methodological constraints bound our conclusions and require conservative interpretation:
+\begin{enumerate}
+    \item \textit{Single-seed and single-split scope:} All trained weights and corruption evaluations derive from one dish-level 70/15/15 split and one fixed random seed~(42). Accordingly, small percentage differences on the order of $0.1$--$2.0$~pp (such as the 29.00\% vs.\ 29.09\% clean PMAE gap or individual target deltas in the Phase-3 49-vs-46 split, $p = 0.838$) should be interpreted cautiously as single-run point estimates rather than definitive separations. Multi-seed replication across 3--5 random seeds (for which an automated multi-seed runner is provided in our code release) is necessary to establish run-to-run variance bounds.
+    \item \textit{Joint perturbation bundling:} A1--A3 co-varied rotation, zoom, contrast, and noise intensity together rather than leave-one-out operator ablation; isolating geometric vs.\ noise contributions individually remains future work.
+    \item \textit{Synthetic corruptions \& 2D RGB scope:} Synthetic PIL corruptions approximate but do not exhaust complex real-world smartphone motion blur, specular reflections, oblique viewing angles, or occluded 3D ingredients, motivating naturally captured multi-device validation and depth-augmented architectures~\cite{b3,b18}.
+\end{enumerate}
+
+\section{Conclusion}
+This study systematically quantified the corruption robustness of CNN--ANN nutritional regression on 3,490 Nutrition5k dishes across 19 synthetic corruptions and six degradation families using scale-free Percentage MAE (PMAE). While clean EfficientNetB0 training achieved competitive accuracy (29.00\% mean PMAE), severe blur and $28 \times 28$ resolution collapse raised calorie error by over 359\%. A naive mutually-exclusive corruption-aware regime (\texttt{tf.case}) produced mixed, statistically inconclusive results (49/95 pairs improved, $p = 0.838$) and degraded Gaussian noise by 17.10\%. Through controlled ablation, we identify compositional Strong Augmentation (A3)---combining horizontal flips, $\pm 10\%$ rotation, $\pm 20\%$ zoom, 0.35 contrast, and always-on Gaussian noise ($\sigma = 17.85$)---as our recommended final model: A3 matches clean performance (29.09\% mean PMAE) while lowering 19-corruption mean PMAE from 51.69\% to 49.83\% and improving $R^2$ across all six corruption families ($p = 0.031$), generalizing even to unseen blur and resolution loss.
+
+\section*{Data and Code Availability}
+The Nutrition5k dataset is publicly available via Google Research (\url{https://github.com/google-research-datasets/Nutrition5k}). All source code, exact augmentation modules, the 19-condition corruption benchmark, metric/PMAE statistical verification scripts (\texttt{verify\_all\_metrics.py}), figure-generation pipelines, and a ready-to-run multi-seed Colab replication script (\texttt{run\_multiseed\_colab.py}) are publicly available at \url{https://github.com/hassanmalik234/nutrition5k-corruption-robustness}.
+
+\section*{Acknowledgment}
+The authors gratefully acknowledge the Faculty of Computing and Department of Data Science at Riphah International University, Islamabad, Pakistan, for academic and institutional support, as well as the creators of the Nutrition5k dataset and the anonymous IEEE reviewers whose constructive feedback substantially strengthened the evaluation and clarity of this study.
+
+\section*{Conflict of Interest}
+The authors declare that they have no conflicts of interest.
+
+\begin{thebibliography}{24}
+\bibitem{b1} Q. Thames, A. Karpur, W. Norris, F. Xia, L. Panait, T. Weyand, and J. Sim, ``Nutrition5k: Towards automatic nutritional understanding of generic food,'' in \textit{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2021, pp. 8903--8911, doi: 10.1109/CVPR46437.2021.00879.
+\bibitem{b2} L. Jiang, B. Qiu, X. Liu, C. Huang, and K. Lin, ``DeepFood: Food image analysis and dietary assessment via deep model,'' \textit{IEEE Access}, vol. 8, pp. 47477--47489, 2020.
+\bibitem{b3} Y. Han, Q. Cheng, W. Wu, and Z. Huang, ``DPF-Nutrition: Food nutrition estimation via depth prediction and fusion,'' \textit{Foods}, vol. 12, no. 23, p. 4293, 2023 (arXiv:2310.11702).
+\bibitem{b4} R. Bianco, S. Coluccia, M. Marinoni, A. Falcon, F. Fiori, G. Serra, M. Ferraroni, V. Edefonti, and M. Parpinel, ``2D prediction of the nutritional composition of dishes from food images: Deep learning algorithm selection and data curation beyond the Nutrition5k project,'' \textit{Nutrients}, vol. 17, no. 13, p. 2196, 2025.
+\bibitem{b5} D. Hendrycks and T. Dietterich, ``Benchmarking neural network robustness to common corruptions and perturbations,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2019.
+\bibitem{b6} M. Tan and Q. V. Le, ``EfficientNet: Rethinking model scaling for convolutional neural networks,'' in \textit{Proc. 36th Int. Conf. Mach. Learn. (ICML)}, vol. 97, 2019, pp. 6105--6114.
+\bibitem{b7} D. Hendrycks, N. Mu, E. D. Cubuk, B. Zoph, J. Gilmer, and B. Lakshminarayanan, ``AugMix: A simple data processing method to improve robustness and uncertainty,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2020.
+\bibitem{b8} C. Shorten and T. M. Khoshgoftaar, ``A survey on image data augmentation for deep learning,'' \textit{J. Big Data}, vol. 6, art. no. 60, 2019.
+\bibitem{b9} N. Srivastava, G. Hinton, A. Krizhevsky, I. Sutskever, and R. Salakhutdinov, ``Dropout: A simple way to prevent neural networks from overfitting,'' \textit{J. Mach. Learn. Res.}, vol. 15, no. 56, pp. 1929--1958, 2014.
+\bibitem{b10} D. P. Kingma and J. Ba, ``Adam: A method for stochastic optimization,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2015.
+\bibitem{b11} S. Ioffe and C. Szegedy, ``Batch normalization: Accelerating deep network training by reducing internal covariate shift,'' in \textit{Proc. 32nd Int. Conf. Mach. Learn. (ICML)}, vol. 37, 2015, pp. 448--456.
+\bibitem{b12} H. Zhang, M. Cisse, Y. N. Dauphin, and D. Lopez-Paz, ``mixup: Beyond empirical risk minimization,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2018.
+\bibitem{b13} E. D. Cubuk, B. Zoph, D. Mane, V. Vasudevan, and Q. V. Le, ``AutoAugment: Learning augmentation strategies from data,'' in \textit{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2019, pp. 113--123.
+\bibitem{b14} E. D. Cubuk, B. Zoph, J. Shlens, and Q. V. Le, ``RandAugment: Practical automated data augmentation with a reduced search space,'' in \textit{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. Workshops (CVPRW)}, 2020, pp. 702--703.
+\bibitem{b15} L. Bossard, M. Guillaumin, and L. Van Gool, ``Food-101: Mining discriminative components with random forests,'' in \textit{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2014, pp. 446--461.
+\bibitem{b16} K. He, X. Zhang, S. Ren, and J. Sun, ``Deep residual learning for image recognition,'' in \textit{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2016, pp. 770--778.
+\bibitem{b17} C. Szegedy, W. Liu, Y. Jia, P. Sermanet, S. Reed, D. Anguelov, D. Erhan, V. Vanhoucke, and A. Rabinovich, ``Going deeper with convolutions,'' in \textit{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2015, pp. 1--9.
+\bibitem{b18} A. Dosovitskiy et al., ``An image is worth $16\times 16$ words: Transformers for image recognition at scale,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2021.
+\bibitem{b19} A. Krizhevsky, I. Sutskever, and G. E. Hinton, ``ImageNet classification with deep convolutional neural networks,'' in \textit{Adv. Neural Inf. Process. Syst.}, vol. 25, 2012, pp. 1097--1105.
+\bibitem{b20} K. Simonyan and A. Zisserman, ``Very deep convolutional networks for large-scale image recognition,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2015.
+\bibitem{b21} J. Deng, W. Dong, R. Socher, L.-J. Li, K. Li, and L. Fei-Fei, ``ImageNet: A large-scale hierarchical image database,'' in \textit{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2009, pp. 248--255.
+\bibitem{b22} T. DeVries and G. W. Taylor, ``Improved regularization of convolutional neural networks with Cutout,'' \textit{arXiv preprint arXiv:1708.04552}, 2017.
+\bibitem{b23} C. J. Willmott and K. Matsuura, ``Advantages of the mean absolute error (MAE) over the root mean square error (RMSE) in assessing average model performance,'' \textit{Climate Research}, vol. 30, pp. 79--82, 2005, doi: 10.3354/cr030079.
+\bibitem{b24} F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \textit{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}
